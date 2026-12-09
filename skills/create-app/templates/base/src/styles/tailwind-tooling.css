@@ -1,0 +1,7 @@
+/*
+ * A complete Tailwind entry over the shared theme, for tools that load one
+ * file: `prettier-plugin-tailwindcss` (`tailwindStylesheet`). Mirrors
+ * ai-dial-chat tools/tailwind/index.css; the build uses `index.css`.
+ */
+@import 'tailwindcss';
+@import './tailwind-theme.css';

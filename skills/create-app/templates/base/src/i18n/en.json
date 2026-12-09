@@ -1,0 +1,10 @@
+{
+  "app": {
+    "name": "__APP_TITLE__"
+  },
+  "home": {
+    "description": "Built with the AI DIAL UI kit.",
+    "greet": "Say hello",
+    "greeting": "Hello from AI DIAL!"
+  }
+}

@@ -1,0 +1,69 @@
+---
+name: build-ui
+description: Build or change screens, components, and forms in a DIAL front-end application from a description or a Figma design, with the engineering layer DIAL apps need — i18n, accessibility, RTL, mobile/desktop layouts, tests, iframe host integration — on top of verified Generation 2 @epam/ai-dial-ui-kit components. When the dial-design plugin is installed, its dial-design-vibecode skill owns the visual layer (page pattern, component mapping, its validator) and this skill adds the rest. Dependency or tooling changes belong to the setup skill.
+argument-hint: '<what to build, or a Figma link>'
+---
+
+# Build DIAL UI
+
+Apply the plugin rules, unless the project ships its own versions in `.claude/rules/`: [UI policy](../../rules/ui-kit.md), [TypeScript](../../rules/typescript.md), [accessibility](../../rules/accessibility.md), [responsive](../../rules/responsive.md), [RTL](../../rules/rtl.md), [loading skeletons](../../rules/loading-skeleton.md), [search highlighting](../../rules/search-results-highlight.md), and [tests](../../rules/tests.md). For an app rendered inside a DIAL host iframe, also apply [embedded-app.md](../../rules/embedded-app.md).
+
+## Division of work with dial-design
+
+The **dial-design** plugin (the designers' plugin, skills `dial-design-vibecode` and `dial-html-prototype`) owns the visual layer:
+
+- DIAL page patterns from the DIAL Chat 2.0 Figma files;
+- component mapping through its `kit-lookup.mjs`;
+- light and dark themes;
+- a validator against the installed kit manifest.
+
+This plugin owns the engineering layer:
+
+- i18n, accessibility, RTL, and responsive layout;
+- tests;
+- iframe host integration;
+- verification.
+
+When the `dial-design:dial-design-vibecode` skill is available in this session, load it and use it for steps 3 and 6a below. Apply everything else here. Where the two disagree, these engineering rules win:
+
+- Text in dial-design patterns and examples is English placeholder copy. Every string still goes through i18n.
+- Icons take `stroke={DIAL_KIT_ICON_STROKE}` (the kit token, equal to 1.5), not the literal `1.5`.
+- Patterns are desktop layouts. Adapt them mobile-first with the `mobile:` / `desktop:` variants.
+- Screenshots come from the responsive audit, which runs on any OS.
+
+Without dial-design, this skill does all of the steps itself.
+
+## Workflow
+
+1. **Understand the request.** Identify the screen or component, its user interactions, and its data. For a Figma link, follow the [figma](../figma/SKILL.md) skill to read the design and map it, then continue here. Without a design, work from the description and say so. When the layout differs between mobile and desktop, follow [responsive-design](../responsive-design/SKILL.md).
+
+2. **Read the surroundings.** Find the nearest existing feature, component, and test in this application and follow its structure, naming, data-loading pattern, and i18n setup. Check the installed `@epam/ai-dial-ui-kit` version in `package.json`.
+
+3. **Map the screen to kit components before coding.**
+   - *With dial-design*: follow its Setup Check and Component Mapping Plan. Start a new screen from the closest DIAL page pattern, map every element to a 2.0 component, and check props with its `info` command. Add to the plan which strings become i18n keys and how the layout adapts to mobile.
+   - *Without dial-design*: for each main control, call the `ai-dial-ui-kit` MCP server. Use `searchEntity` to find candidates, then `getEntityDetails` for the chosen component's props and example. Prefer Generation 2 components (exported without the `Dial` prefix). If the MCP server is not available, say so, read the installed type declarations in `node_modules/@epam/ai-dial-ui-kit/dist/src` instead, and suggest the setup skill to register the server.
+   - Either way, record each decision as a kit component, a composition of kit components, or a capability gap, and handle gaps as the decision table in the UI policy says. Keep the plan short and proceed when implementation was requested.
+
+4. **Implement.** Build the requested interaction with its loading, empty, error, and disabled states.
+   - Every visible string and accessible name goes through i18n, using the project's key convention (in new DIAL apps, an `I18nKey` enum member, never a string literal passed to `t()`). Add new keys to the locale file and the key enum in the same change.
+   - Colors, typography, and spacing come from theme utilities, `dial-*-text` classes, and kit tokens. Do not add hex values, arbitrary font sizes, `dark:` classes, or styles chosen by theme; every screen must work in light and dark.
+   - Use `mergeClasses` from the kit for conditional classes, Tabler icons with `DIAL_KIT_ICON_STROKE`, logical properties (`ms`/`me`, `ps`/`pe`, `inset-s`/`inset-e`) for direction, the `mobile:` / `desktop:` variants for layout bands, kit skeletons with `useSkeletonTiming` for loading, and `Highlight` for search matches.
+   - Keep data fetching, routing, and host communication in services, hooks, or providers; presentational components receive values and callbacks.
+
+5. **Test.** Add or update co-located `.spec.tsx` tests for the behavior you changed: role/name queries, `userEvent`, keyboard paths, loading/error states.
+
+6. **Verify.** Run the project's typecheck, lint, and tests for the touched area, using the scripts in `package.json`. Then:
+   - a. *With dial-design*: run its validator (`validate.mjs`, as its skill describes) and fix every error.
+   - b. Run the [ui-kit-review](../ui-kit-review/SKILL.md) and [i18n-strings](../i18n-strings/SKILL.md) scanners on your changes and resolve the verified hits.
+   - c. For a visual change, run the [responsive audit](../responsive-design/SKILL.md#audit-a-running-app) against the running app: 360px and 1280px at least, with `--rtl` when text direction matters, and again with `?theme=dark` when the app uses the DIAL theme recipe. Look at the screenshots and report what you checked.
+
+   A failed check stays visible in the report; fix it within scope rather than suppressing it.
+
+7. **Report** what changed, the pattern followed (if any), the kit components used and any capability gaps, verification results, and anything not verified.
+
+## Boundaries
+
+- Do not install, upgrade, or reconfigure packages as a side effect of a UI change; use the setup skill for that.
+- Do not expand the task into unrelated legacy cleanup. Mention legacy `Dial*` usage you notice nearby as a separate follow-up.
+- When asked only to review UI, make no changes and use the review skill instead.
+- For a throwaway HTML mockup, use dial-design's `dial-html-prototype`, not this skill.

@@ -1,0 +1,10 @@
+{
+  "name": "dial-frontend",
+  "displayName": "DIAL Frontend",
+  "description": "Build AI DIAL front-end applications on @epam/ai-dial-ui-kit: scaffold standalone or iframe-embedded (Quick App) apps, build screens from Generation 2 kit components, review changes, and run setup and migrations.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Palina Kryvasheyeva"
+  },
+  "keywords": ["dial", "ai-dial", "react", "vite", "tailwind", "ui-kit", "frontend", "quick-apps"]
+}

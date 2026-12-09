@@ -1,0 +1,27 @@
+/*
+ * Document defaults. Imported by `index.css` between preflight and the
+ * utilities, so `@apply` resolves against the DIAL theme and a utility still
+ * wins over these rules.
+ */
+html,
+body,
+#root {
+  @apply size-full bg-layer-base text-primary;
+  font-family: 'Inter Variable', 'Inter', sans-serif;
+  --theme-font: 'Inter Variable', 'Inter', sans-serif;
+}
+
+/*
+ * Text without its own `dial-*-text` class takes the kit's `dial-small-text`
+ * step (14px / 20px), the design's base size. Set on the body, not the root,
+ * so `rem` spacing keeps its 16px base.
+ */
+body {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+html {
+  min-inline-size: 320px;
+  -webkit-font-smoothing: antialiased;
+}

@@ -1,0 +1,15 @@
+{
+  "name": "dial-frontend-plugins",
+  "owner": {
+    "name": "Palina Kryvasheyeva"
+  },
+  "description": "Claude Code plugins for AI DIAL front-end development.",
+  "plugins": [
+    {
+      "name": "dial-frontend",
+      "source": "./",
+      "description": "Build AI DIAL front-end applications on @epam/ai-dial-ui-kit: scaffold, build screens, review, setup and migrations.",
+      "category": "development"
+    }
+  ]
+}

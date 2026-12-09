@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ai-dial-ui-kit": {
+      "command": "node",
+      "args": ["./node_modules/@epam/ai-dial-ui-kit/dist/mcp-server.cjs"]
+    }
+  }
+}

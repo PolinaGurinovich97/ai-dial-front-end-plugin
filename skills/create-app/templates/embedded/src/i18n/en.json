@@ -1,0 +1,15 @@
+{
+  "app": {
+    "name": "__APP_TITLE__"
+  },
+  "home": {
+    "description": "Built with the AI DIAL UI kit.",
+    "greet": "Say hello",
+    "greeting": "Hello from AI DIAL!"
+  },
+  "host": {
+    "misconfiguredTitle": "This app is not connected to DIAL",
+    "misconfiguredDescription": "The DIAL host origin or the application name is not configured. Contact your administrator.",
+    "saveFailed": "The application could not be saved."
+  }
+}
