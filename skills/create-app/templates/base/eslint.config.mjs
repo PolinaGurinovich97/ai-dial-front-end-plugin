@@ -1,7 +1,7 @@
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
 import { defineConfig } from 'eslint/config';
-import jsxA11y from 'eslint-plugin-jsx-a11y';
+import jsxA11y from 'eslint-plugin-jsx-a11y-x';
 import reactHooks from 'eslint-plugin-react-hooks';
 import tailwindcss from 'eslint-plugin-tailwindcss';
 import globals from 'globals';
@@ -16,7 +16,7 @@ export default defineConfig(
   {
     files: ['src/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },
-    plugins: { 'react-hooks': reactHooks, 'jsx-a11y': jsxA11y, tailwindcss },
+    plugins: { 'react-hooks': reactHooks, 'jsx-a11y-x': jsxA11y, tailwindcss },
     settings: {
       tailwindcss: {
         /* The full Tailwind entry over the DIAL theme, as Prettier uses it. */

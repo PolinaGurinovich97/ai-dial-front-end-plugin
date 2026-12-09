@@ -20,7 +20,7 @@ Take what `$ARGUMENTS` gives and ask only for what is missing:
 
 ## 2. Check prerequisites
 
-The kit requires Node.js 22.2 or later and npm 10.7 or later. Check `node -v` and `npm -v`, and stop with a clear message if they are older. Network access to the npm registry and GitHub is required.
+The stack requires Node.js 22.13 or later on the 22 line, or 24 or later, and npm 10.7 or later. ESLint 10 sets that floor; the kit alone needs 22.2. Check `node -v` and `npm -v`, and stop with a clear message if they are older. Network access to the npm registry and GitHub is required.
 
 ## 3. Copy the templates
 
@@ -39,7 +39,7 @@ From this skill's directory:
 
 Create it with `npm init -y`, then set:
 
-- `"private": true`, `"type": "module"`, `"version": "0.1.0"`, `"engines": { "node": ">=22.2.0" }`. Remove `main`.
+- `"private": true`, `"type": "module"`, `"version": "0.1.0"`, `"engines": { "node": "^22.13.0 || >=24.0.0" }`. Remove `main`.
 - Scripts:
 
   ```json
@@ -67,11 +67,12 @@ npm install --save-exact @epam/ai-dial-ui-kit react react-dom i18next react-i18n
 npm install --save-exact --save-dev typescript@~6.0 vite @vitejs/plugin-react tailwindcss @tailwindcss/vite \
   @types/react @types/react-dom @types/node vitest jsdom \
   @testing-library/react @testing-library/user-event @testing-library/jest-dom \
-  eslint@^9 @eslint/js@^9 typescript-eslint eslint-plugin-react-hooks eslint-plugin-jsx-a11y eslint-plugin-tailwindcss eslint-config-prettier globals \
+  eslint @eslint/js typescript-eslint eslint-plugin-react-hooks eslint-plugin-jsx-a11y-x eslint-plugin-tailwindcss eslint-config-prettier globals \
   prettier prettier-plugin-tailwindcss @modelcontextprotocol/sdk
 ```
 
-- Two majors are pinned on purpose, as of December 2026. `eslint-plugin-jsx-a11y` 6.x accepts ESLint up to 9, so ESLint 10 fails to install. `typescript-eslint` 8 supports TypeScript below 6.1, and TypeScript 7 (the native compiler) is not supported. Before installing, check `npm view eslint-plugin-jsx-a11y peerDependencies` and `npm view typescript-eslint peerDependencies`, and drop a pin once both packages support the newer major.
+- One major is pinned on purpose, as of December 2026: `typescript-eslint` 8 supports TypeScript below 6.1, and TypeScript 7 (the native compiler) is not supported. Before installing, check `npm view typescript-eslint peerDependencies`, and drop the pin once it supports TypeScript 7.
+- Accessibility rules come from `eslint-plugin-jsx-a11y-x`, the eslint-community fork of `eslint-plugin-jsx-a11y`: the original accepts ESLint only up to 9, which is no longer supported. The fork's recommended rules match the original's under the `jsx-a11y-x/` prefix, so a disable comment names `jsx-a11y-x/<rule>`.
 - Embedded apps also install `@epam/ai-dial-visualizer-connector`.
 - Add `react-router` only if the user asked for several routes.
 - If npm reports a peer conflict, resolve it by choosing compatible versions, usually the React range the kit declares. Never use `--force` or `--legacy-peer-deps` to hide it. Report the versions you chose.
