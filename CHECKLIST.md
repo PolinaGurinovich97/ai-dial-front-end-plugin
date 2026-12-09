@@ -4,7 +4,7 @@ A step-by-step checklist for working with the plugin, from installation to a pul
 
 ## One-time setup
 
-- [ ] Node.js 22.2 or later and npm 10.7 or later (`node -v`, `npm -v`)
+- [ ] Node.js 22.13 or later on the 22 line, or 24 or later, and npm 10.7 or later (`node -v`, `npm -v`)
 - [ ] Network access to the npm registry and GitHub
 - [ ] The plugin is installed:
   ```text
