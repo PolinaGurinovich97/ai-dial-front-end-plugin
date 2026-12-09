@@ -12,18 +12,26 @@ Adapted from ai-dial-chat's `responsive-design` skill.
 
 ## Breakpoints
 
-The DIAL Tailwind theme (`src/styles/tailwind-theme.css`, a copy of ai-dial-chat's `tools/tailwind/theme.css`) defines two custom variants:
+The DIAL Tailwind theme (`src/styles/tailwind-theme.css`, a copy of ai-dial-chat's `tools/tailwind/theme.css`) defines these custom variants:
 
 ```css
 @custom-variant mobile (@media (max-width: 1279px)); /* phones and tablets */
 @custom-variant desktop (@media (min-width: 1280px)); /* laptops and monitors */
+@custom-variant phone (@media (width < 768px));
+@custom-variant tablet (@media (768px <= width < 1280px));
+@custom-variant tablet-up (@media (min-width: 768px));
 ```
 
-| Prefix        | Range    | When to use |
-| ------------- | -------- | ----------- |
-| _(no prefix)_ | always   | mobile-first base, the smallest layout |
-| `mobile:`     | ≤1279 px | overrides that apply only to mobile and tablet |
-| `desktop:`    | ≥1280 px | overrides from desktop up |
+| Prefix        | Range       | When to use |
+| ------------- | ----------- | ----------- |
+| _(no prefix)_ | always      | mobile-first base, the smallest layout |
+| `mobile:`     | ≤1279 px    | overrides that apply only to mobile and tablet |
+| `desktop:`    | ≥1280 px    | overrides from desktop up |
+| `phone:`      | <768 px     | only when the design has a distinct phone layout |
+| `tablet:`     | 768–1279 px | only when the design has a distinct tablet layout |
+| `tablet-up:`  | ≥768 px     | only when the design has a distinct tablet layout |
+
+`mobile:` and `desktop:` are the default pair; reach for the phone and tablet variants only when a design frame calls for them.
 
 - Do not use Tailwind's default `sm:` / `md:` / `lg:` / `xl:`. They still exist in Tailwind's default theme but are not part of the DIAL convention.
 - Do not use `small_tablet:`, `large_tablet:`, `large_desktop:`: they are not defined, and Tailwind silently drops classes that use them.
@@ -52,7 +60,7 @@ Use the project's hook: `useIsMobile` from `@epam/ai-dial-chat-shared` in apps t
 - [ ] Base classes describe the mobile layout; overrides target larger viewports.
 - [ ] Touch targets are at least 44×44 CSS px on mobile. Standard kit buttons already expose a 44px target (`dial-kit-enhanced-target`); small kit variants are documented 24px exceptions; hand-made controls need explicit sizing.
 - [ ] No horizontal scroll at 360px.
-- [ ] Long text wraps (`break-words`, `min-w-0` on flex children) instead of overflowing.
+- [ ] Long text wraps (`wrap-break-word`, `min-w-0` on flex children) instead of overflowing.
 - [ ] Popups, dropdowns, and menus are reachable and dismissable by touch; no hover-only affordances.
 - [ ] Inputs use the right `type` / `inputmode` so mobile keyboards match.
 - [ ] Sticky and fixed elements account for mobile browser chrome (`dvh` / `svh` over `vh` where relevant).
@@ -65,7 +73,7 @@ When the design has separate mobile and desktop frames:
 
 1. Fetch **both** frames before writing code; never implement one without inspecting the other.
 2. If only desktop is provided, ask before deriving a mobile version.
-3. Map frame sizes to the named bands: 360/375/390/768/820/900 → `mobile`, 1280 and wider → `desktop`.
+3. Map frame sizes to the named bands: 360/375/390/768/820/900 → `mobile`, 1280 and wider → `desktop`. Only when the design has a separate tablet frame (768/820) that differs from the phone one, map it to `tablet:` and the phone frames to `phone:`.
 4. List the divergences (drawer versus sidebar, stacked versus horizontal toolbar, hidden sections) first; they decide whether a hook is needed.
 
 ## Audit a running app
@@ -91,7 +99,8 @@ The `--rtl` pass flips `dir` on the document without translating text. It catche
 
 ## Verification
 
-- Exercise the change at 360 and 900 (mobile and tablet) and at 1280 and 1920 (desktop).
+- Exercise the change at 360 and 900 (mobile and tablet) and at 1280 and 1920 (desktop). When it uses `phone:`, `tablet:`, or `tablet-up:`, also check 767, 768, and 1279 (`--widths 360,767,768,1024,1279,1280`), including an open popup or menu crossing each boundary.
+- In an app embedded in DIAL Chat, the variants follow the iframe's width: check the widths the host actually gives the frame (a visualizer in a message is usually in the `mobile:` range on a desktop screen).
 - Verify interactions work by touch, without hover.
 - Run the project's lint and tests for the touched area.
 - Say in the report or PR which widths were checked. "Verified on desktop only" is incomplete for a user-facing change.

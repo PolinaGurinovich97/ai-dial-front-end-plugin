@@ -6,14 +6,16 @@ Read only the sections relevant to the requested change. Inspect the checked-in 
 
 Use the package manager and lockfile the project already has (npm in DIAL apps). Prefer installed versions for ordinary work. For an upgrade, record the previous and target versions and read the package's migration notes. Pin exact versions in new apps, as DIAL apps do.
 
-Register the `ai-dial-ui-kit` MCP server in the project's `.mcp.json` when it is missing and the installed kit ships `dist/mcp-server.cjs`. It needs `@modelcontextprotocol/sdk` (an optional peer of the kit) as a dev dependency. Merge into an existing `.mcp.json` without touching other servers, and do not copy another machine's MCP permissions, tokens, or settings.
+Register the `ai-dial-ui-kit` MCP server in the project's `.mcp.json` when it is missing and the installed kit ships `dist/mcp-server.cjs`. It needs `@modelcontextprotocol/sdk` (an optional peer of the kit) as a dev dependency.
+
+The kit has two subpath entries besides the root: `@epam/ai-dial-ui-kit/grid` (the same `Grid` as the root, which pulls in ag-grid either way) and `@epam/ai-dial-ui-kit/editors` (`LazyMarkdownEditor`). The Markdown editor needs `@uiw/react-md-editor`, the kit's other optional peer; install it only when the app uses the editor. Merge into an existing `.mcp.json` without touching other servers, and do not copy another machine's MCP permissions, tokens, or settings.
 
 ## Styling
 
 The application owns its Tailwind theme and document defaults. The DIAL setup, as in Models Garden:
 
 - `src/styles/index.css` declares `@layer ui;` (plus `shared` when the chat-shared stylesheet is used), imports `@epam/ai-dial-ui-kit/styles.css`, then Tailwind's theme as `reference inline`, the app's `tailwind-theme.css`, preflight, `base.css`, and utilities with explicit `@source` entries for app sources and the kit's `dist/components`.
-- `src/styles/tailwind-theme.css` is a copy of ai-dial-chat's `tools/tailwind/theme.css`. It maps DIAL theme variables to Tailwind keys and defines the `mobile` / `desktop` custom variants. Record the source revision in a comment and keep it in sync; do not add app-only tokens to it.
+- `src/styles/tailwind-theme.css` is a copy of ai-dial-chat's `tools/tailwind/theme.css`. It maps DIAL theme variables to Tailwind keys and defines the custom variants: `mobile` / `desktop` (the default pair at 1280px) and `phone` / `tablet` / `tablet-up` (at 768px, for designs with a distinct phone or tablet layout). Record the source revision in a comment and keep it in sync; do not add app-only tokens to it.
 - `src/styles/base.css` holds document defaults (`html, body, #root` sizing and colors, base font size, focus and skip-link styles).
 
 Keep Tailwind directives in CSS; use SCSS only for a demonstrated need. Import styles once. Inspect the installed kit stylesheet before changing cascade layers or source scans, and verify actual rendered controls afterwards.

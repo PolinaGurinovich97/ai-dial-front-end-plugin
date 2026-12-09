@@ -1,5 +1,6 @@
 import { AppsEditorMessages } from '@epam/ai-dial-visualizer-connector';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useEffect } from 'react';
 import {
   afterEach,
@@ -24,6 +25,7 @@ const client = vi.hoisted(() => ({
   sendDirtyState: vi.fn(),
   sendSaveSuccess: vi.fn(),
   sendSaveError: vi.fn(),
+  sendUpdatedApplication: vi.fn(),
   destroy: vi.fn(),
 }));
 
@@ -59,6 +61,16 @@ const SavingEditor = ({ onSave }: { onSave: SaveHandler }) => {
   return null;
 };
 
+/* Changes the application outside a host-requested save, like an editor's own Apply action. */
+const UpdatingEditor = () => {
+  const { reportApplicationUpdated } = useHost();
+  return (
+    <button type="button" onClick={reportApplicationUpdated}>
+      Apply
+    </button>
+  );
+};
+
 describe('HostProvider (application editor)', () => {
   beforeAll(async () => {
     await initializeI18n();
@@ -80,9 +92,9 @@ describe('HostProvider (application editor)', () => {
       </HostProvider>,
     );
 
-    expect(client.sendReadyToInteract).toHaveBeenCalled();
+    expect(client.sendReadyToInteract).toHaveBeenCalledOnce();
     expect(client.sendValidityState).toHaveBeenCalledWith(true);
-    expect(client.sendReadyToSave).toHaveBeenCalled();
+    expect(client.sendReadyToSave).toHaveBeenCalledOnce();
   });
 
   it('saves on TRIGGER_SAVE and reports the result', async () => {
@@ -102,6 +114,35 @@ describe('HostProvider (application editor)', () => {
       expect(client.sendSaveSuccess).toHaveBeenCalledWith(true),
     );
     expect(onSave).toHaveBeenCalledWith({ name: 'App' });
+  });
+
+  it('saves without General data when the host previews', async () => {
+    const onSave = vi.fn<SaveHandler>().mockResolvedValue(false);
+    render(
+      <HostProvider>
+        <SavingEditor onSave={onSave} />
+      </HostProvider>,
+    );
+
+    client.onMessage?.({ type: AppsEditorMessages.TriggerSave });
+
+    await vi.waitFor(() =>
+      expect(client.sendSaveSuccess).toHaveBeenCalledWith(false),
+    );
+    expect(onSave).toHaveBeenCalledWith(undefined);
+  });
+
+  it('tells the host about an application the editor updated by itself', async () => {
+    const user = userEvent.setup();
+    render(
+      <HostProvider>
+        <UpdatingEditor />
+      </HostProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
+
+    expect(client.sendUpdatedApplication).toHaveBeenCalledOnce();
   });
 
   it('reports a failed save with its message', async () => {
@@ -126,7 +167,7 @@ describe('HostProvider (application editor)', () => {
 
     unmount();
 
-    expect(client.destroy).toHaveBeenCalled();
+    expect(client.destroy).toHaveBeenCalledOnce();
   });
 
   it('explains a missing host origin instead of rendering the app', () => {

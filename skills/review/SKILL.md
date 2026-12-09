@@ -66,10 +66,11 @@ Run the [i18n-strings](../i18n-strings/SKILL.md) scanner with `--base` set to th
 - Every visible string and accessible name added in the diff is translated, using the project's key convention (in DIAL apps an `I18nKey` enum member, never a literal passed to `t()`). New keys exist in the locale file and the key enum; generic labels reuse an existing key.
 
 ### Accessibility, responsive parity, and RTL ([accessibility](../../rules/accessibility.md), [responsive](../../rules/responsive.md), [RTL](../../rules/rtl.md))
-- Semantic elements and accessible names; a text-labelled kit `Button` is not given a competing `aria-label`; keyboard support; visible focus; dialogs and menus restore focus; toggles expose state; hidden panels use `inert`; live regions are mounted before their text; reduced motion respected.
-- Layout uses the project's `mobile:` / `desktop:` variants, mobile-first, not Tailwind defaults (`sm:`, `md:`, `lg:`) or arbitrary media queries. JS branching uses the project's media-query hook, not `window.innerWidth`.
+- Semantic elements and accessible names; a text-labelled kit `Button` is not given a competing `aria-label`; keyboard support; visible focus; dialogs and menus restore focus; toggles expose state; hidden panels use `inert`; live regions are mounted before their text, in every early-return branch; reduced motion respected.
+- A `Dropdown` whose `renderOverlay` is not plain menu items sets `overlayRole` (`Dialog` with a label, or `None`) and does not re-implement Escape or focus return; a `Spinner` has a translated `ariaLabel` or sits in `<span aria-hidden>` inside an already named element.
+- Layout uses the project's `mobile:` / `desktop:` variants, mobile-first, not Tailwind defaults (`sm:`, `md:`, `lg:`) or arbitrary media queries. `phone:` / `tablet:` / `tablet-up:` appear only where the design has a distinct phone or tablet layout. JS branching uses the project's media-query hook, not `window.innerWidth`.
 - Touch targets about 44×44 px on mobile; no hover-only affordances; no horizontal scroll at 360 px.
-- Logical properties for direction (`ms`/`me`, `ps`/`pe`, `inset-s`/`inset-e`, `text-start`); directional icons mirror in RTL.
+- Logical properties for direction (`ms`/`me`, `ps`/`pe`, `inset-s`/`inset-e`, `text-start`); directional icons mirror in RTL; user-authored text has `dir="auto"`; custom `ArrowLeft`/`ArrowRight` handlers swap in RTL.
 - The verification story names the viewports exercised. "Desktop only" for a user-facing change is a request-changes signal. When the app can run, the [responsive audit](../responsive-design/SKILL.md#audit-a-running-app) provides the evidence.
 
 ### Embedded apps ([rules](../../rules/embedded-app.md), [profile](../../profiles/embedded.md))
@@ -79,7 +80,8 @@ Run the [i18n-strings](../i18n-strings/SKILL.md) scanner with `--base` set to th
 - The connector is destroyed on unmount. Payloads (`general`, credential results) are validated. Nothing secret crosses the frame. There is no `window.top` navigation.
 
 ### Tests ([rules](../../rules/tests.md))
-- Role/name queries and `userEvent`; behaviour, not implementation; keyboard, loading, error, and cancellation paths for changed interactions; timers and mocks restored.
+- Role/name queries and `userEvent`, no `data-testid`; behaviour, not implementation; keyboard, loading, error, and cancellation paths for changed interactions; fake timers for delayed UI, and timers and mocks restored.
+- Kit mocks do not prove what they stub: an `ErrorText` mock with `role="alert"`, or a stubbed `LiveRegion`, hides the real behaviour. A live-region test asserts the same node before and after the change. Skeleton timings come from `SKELETON_DELAY_MS` / `SKELETON_MIN_DURATION_MS`.
 
 ### Documentation accuracy
 - READMEs and docs touched by the change describe what the code does now. Examples name only existing symbols with required props.
