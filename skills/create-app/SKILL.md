@@ -26,7 +26,7 @@ The kit requires Node.js 22.2 or later and npm 10.7 or later. Check `node -v` an
 
 From this skill's directory:
 
-1. Copy everything in `templates/base/` into the new directory, dotfiles included, and rename `gitignore` to `.gitignore`.
+1. Copy everything in `templates/base/` into the new directory, dotfiles included, and rename `gitignore` to `.gitignore` and `gitattributes` to `.gitattributes`.
 2. Embedded apps:
    - Copy `templates/embedded/` over the result. It adds `.env.example`, `src/vite-env.d.ts`, `src/host/host-config.ts` with its test, and replaces `src/main.tsx`, `src/i18n/en.json`, and `src/i18n/i18n-keys.ts`.
    - Copy the role's host bridge from `templates/embedded/roles/<role>/` (`editor` for `quick-app`, `viewer`, or `visualizer`): `HostProvider.tsx` to `src/host/HostProvider.tsx`, and its `HostProvider.spec.tsx` to `src/host/tests/HostProvider.spec.tsx`.
