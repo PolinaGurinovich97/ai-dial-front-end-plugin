@@ -91,10 +91,23 @@ Put a comment at the top of the file: `/* Copied from epam/ai-dial-chat tools/ta
 
 DIAL apps have light, dark, and system themes from epam/ai-dial-chat-themes. The kit's CSS reads every colour as a CSS variable, so applying a theme means writing the theme's tokens to `<html>`.
 
-- **With the dial-design plugin** (its `dial-design:dial-design-vibecode` skill is available): load that skill and write its standalone-app theme recipe with its `theme recipe` command. The command creates `src/theme/` (`dial-theme.ts`, `DialThemeProvider.tsx`, a bundled `dial-themes.json`) and `public/theme-init.js`, then prints the wiring steps. Follow them: load `theme-init.js` in `index.html` before the bundle, and wrap `<App />` in `DialThemeProvider` inside `I18nextProvider` in `src/main.tsx`. Do not copy or retype the recipe files by hand.
-  - For an embedded app, this also applies the host theme. The provider reads the `?theme=` query parameter, and DIAL Chat passes exactly that (`theme=light` or `theme=dark`) to editors and viewers. A viewer should also call `setMode(themeId)` from `useDialTheme()` when its `useHost().themeId` changes.
-  - Run the formatter afterwards; the recipe files follow their own style.
-- **Without dial-design**: skip this step. The app renders with the kit's light fallbacks. List "light and dark themes" in the next steps.
+Both ways below produce the same thing: `src/theme/` with a bundled `dial-themes.json` and `DialThemeProvider`, whose `useDialTheme()` returns `mode`, `themeId`, and `setMode`, plus `public/theme-init.js`, which paints the stored theme before the bundle runs so a reload does not flash the light palette. The provider reads the `?theme=` query parameter, so `?theme=dark` previews a theme. In an embedded app this also applies the host theme: DIAL Chat passes exactly that parameter (`theme=light` or `theme=dark`) to editors and viewers.
+
+- **With the dial-design plugin** (its `dial-design:dial-design-vibecode` skill is available): load that skill and write its standalone-app theme recipe with its `theme recipe` command. The command creates `src/theme/` (`dial-theme.ts`, `DialThemeProvider.tsx`, `dial-themes.json`) and `public/theme-init.js`, then prints the wiring steps; follow them. Do not copy or retype the recipe files by hand. Run the formatter afterwards; the recipe files follow their own style.
+- **Without dial-design**, use the plugin's own theme templates:
+  1. Fetch the theme data and record its revision. Do this first: if GitHub is not reachable, skip the rest of this step and list "light and dark themes" in the next steps.
+
+     ```sh
+     curl -fsSL https://raw.githubusercontent.com/epam/ai-dial-chat-themes/development/static/config.json -o src/theme/dial-themes.json
+     git ls-remote https://github.com/epam/ai-dial-chat-themes.git refs/heads/development
+     ```
+
+  2. Copy `templates/theme/` over the result. It adds `src/theme/theme-config.ts`, `src/theme/DialThemeProvider.tsx` with its tests, and `public/theme-init.js`.
+  3. Replace `__THEMES_REVISION__` in `src/theme/theme-config.ts` with the short sha.
+  4. In `index.html`, add `<script src="/theme-init.js"></script>` to `<head>`, after the `<title>`.
+  5. In `src/main.tsx`, wrap the content of `I18nextProvider` in `DialThemeProvider` (imported from `./theme/DialThemeProvider`); in an embedded app it goes around `HostProvider`.
+
+A viewer should also call `setMode(themeId)` from `useDialTheme()` when its `useHost().themeId` changes. A visualizer's URL carries no `?theme=`: it calls `setMode(layout.themeId)` from `useHost()`. Ids the theme data does not define fall back to the light theme.
 
 ## 7. Verify
 
@@ -110,15 +123,15 @@ If the directory is not already inside a git repository, run `git init` (no comm
 
 ## 8. Report and hand over
 
-Report the directory, the profile and role, the installed versions of the kit, React, Vite, Tailwind, and TypeScript, the theme revision, and the check results. Then give the next steps that apply:
+Report the directory, the profile and role, the installed versions of the kit, React, Vite, Tailwind, and TypeScript, the revisions of the Tailwind theme and the theme data, which theme source step 6b used (dial-design's recipe or the plugin's templates), and the check results. Then give the next steps that apply:
 
 - `npm start` runs the dev server on http://127.0.0.1:5173.
 - Restart Claude Code in the new directory and approve the `ai-dial-ui-kit` MCP server from `.mcp.json`, so build-ui and review can look up kit components.
 - Run `/dial-frontend:init` in the new project to install the DIAL rules into `.claude/rules/`.
-- If step 6b was skipped: install the dial-design plugin and ask for the DIAL theme recipe, or add theming later through the setup skill.
+- If step 6b was skipped because GitHub was unreachable: add the themes later through the setup skill.
 - Embedded apps:
   - Copy `.env.example` to `.env.local` and set `VITE_DIAL_HOST_ORIGIN`. Viewers and visualizers also set `VITE_DIAL_APP_NAME`, which must equal the viewer title or the visualizer registry entry's `title` exactly.
-  - Without the theme recipe, map the host's theme id from `useHost()` onto the app's theme. A visualizer always does this from `useHost().layout.themeId`: its URL carries no `?theme=`.
+  - Viewers and visualizers: pass the host's theme id from `useHost()` to `useDialTheme().setMode` (step 6b). A visualizer always does this from `useHost().layout.themeId`: its URL carries no `?theme=`.
   - Implement the save handler (`registerSaveHandler`, which also runs for Preview with no General data) and the readiness, validity, and dirty reporting for a Quick App; call `reportApplicationUpdated` when the editor changes the application by itself.
   - The app's own sign-in is still to do: no token comes from the host.
   - Operator steps:

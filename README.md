@@ -25,21 +25,31 @@ The designers' plugin, [dial-design](https://github.com/YMatviiko/dial-design-pl
 | A validator against the installed kit manifest | Code review, the kit and i18n scanners, the responsive audit |
 | HTML prototypes for designers and PMs | Rules installed into the project |
 
-Install both for the full workflow:
+### The plan: design from dial-design, with a fallback here
+
+Install both plugins for the full workflow:
 
 ```text
 claude plugin marketplace add YMatviiko/dial-design-plugin
 claude plugin install dial-design@dial-design
 ```
 
-When dial-design is present:
+dial-design is optional. Each skill checks whether dial-design's `dial-design-vibecode` skill is available in the session. If it is, the design comes from dial-design; if not, this plugin uses its own fallback, so every skill also works on its own.
 
-- **build-ui** hands the page pattern and component mapping to `dial-design-vibecode` and runs its validator, then adds i18n, accessibility, RTL, mobile layout, and tests.
-- **create-app** and **setup** write its light/dark theme recipe. In embedded apps, the recipe applies DIAL Chat's `?theme=` parameter automatically.
-- **review** and **ui-kit-review** run its validator next to the plugin's own scanner.
-- **figma** keeps a screen consistent with the matching pattern.
+| What | With dial-design | Without it: the dial-frontend fallback |
+| --- | --- | --- |
+| Page structure for a new screen | dial-design's page patterns from the DIAL Chat 2.0 Figma files | The text patterns in [patterns/](patterns/): browse list, details drawer, editor form, settings, table, dialogs |
+| Component mapping | `kit-lookup.mjs`, which reads the installed kit's manifest without MCP | The kit's MCP server (`searchEntity`, `getEntityDetails`), or the installed type declarations when the server is not registered |
+| Light, dark, and system themes (create-app, setup) | dial-design's standalone-app theme recipe (`theme recipe`) | The theme templates in [skills/create-app/templates/theme/](skills/create-app/templates/theme/): the same token mechanism, `DialThemeProvider` / `useDialTheme()` API, `theme-init.js` preload, and `?theme=` parameter, with their own tests |
+| Validation (build-ui, review, ui-kit-review) | dial-design's validator together with this plugin's scanner | This plugin's scanner, with each hit verified through MCP |
+| Figma screens (figma) | Kept consistent with the matching dial-design pattern | Kept consistent with the matching pattern from [patterns/](patterns/) |
+| HTML prototypes for designers and PMs | `dial-html-prototype` | Not available; build-ui says the plugin is needed |
 
-Without dial-design, every skill works on its own: kit lookups go through the kit's MCP server, and new apps start with the kit's light fallback colours.
+Both theme sources write the same `src/theme/` folder with the same provider API. The rest of the plugin (the embedded profile, the responsive audit with `?theme=dark`, the rules) treats them the same way, and an app can move from one to the other without changing its components.
+
+dial-frontend takes care of the engineering layer in both cases: i18n, accessibility, RTL, mobile layout, tests, and host integration.
+
+When both plugins are installed, build DIAL app screens through `/dial-frontend:build-ui`. Claude may otherwise pick dial-design's `dial-design-vibecode` directly, and then the i18n, mobile layout, and tests steps do not run.
 
 Where the two plugins disagree, dial-frontend's engineering rules apply:
 
@@ -52,7 +62,7 @@ Where the two plugins disagree, dial-frontend's engineering rules apply:
 
 | Command | Purpose |
 | --- | --- |
-| `/dial-frontend:create-app <name> [standalone \| quick-app \| viewer \| visualizer]` | Scaffold a new app from tested templates, install pinned dependencies, fetch the DIAL Tailwind theme, and verify typecheck, lint, tests, and build. |
+| `/dial-frontend:create-app <name> [standalone \| quick-app \| viewer \| visualizer]` | Scaffold a new app from tested templates, install pinned dependencies, fetch the DIAL Tailwind theme, add light, dark, and system themes, and verify typecheck, lint, tests, and build. |
 | `/dial-frontend:build-ui <what to build or a Figma link>` | Build screens and components from Generation 2 kit components, verified through the UI-kit MCP server, with i18n, accessibility, RTL, and mobile/desktop layouts. |
 | `/dial-frontend:review [PR \| base ref] [--pipeline]` | Read-only review across correctness, readability, architecture, security, and performance, plus DIAL gates: UI kit, i18n, accessibility, responsive parity, iframe integration, and docs. `--pipeline` produces JSON for CI. |
 | `/dial-frontend:setup <what to set up>` | Run upgrades and setup in an existing app: kit upgrades, MCP registration, Tailwind and theme, i18n, and migration to the host connector. |
@@ -117,11 +127,12 @@ Layout:
 .claude-plugin/marketplace.json   single-plugin marketplace, source "./"
 skills/<name>/SKILL.md            create-app, build-ui, review, setup, init, conventions,
                                   figma, ui-kit-review, i18n-strings, responsive-design
-skills/create-app/templates/      base app plus embedded overlay and role bridges
+skills/create-app/templates/      base app plus embedded overlay, role bridges, and the theme fallback
 skills/*/scan*.mjs, audit.mjs     bundled scanners and the responsive audit (Node, no dependencies;
                                   the audit uses the project's Playwright)
 rules/                            canonical rules, read by skills and copied by init
 profiles/                         standalone and embedded guidance
+patterns/                         page patterns, used when dial-design is not installed
 ```
 
 `plugin.json` sets `version`, so installed copies update only when the version changes. Bump it with every release.

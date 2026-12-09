@@ -3,3 +3,4 @@ dist
 coverage
 package-lock.json
 src/styles/tailwind-theme.css
+src/theme/dial-themes.json

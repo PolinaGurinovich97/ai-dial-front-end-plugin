@@ -34,7 +34,7 @@ Before writing new code, decide what each part of the design becomes:
 
 Record the mapping briefly, including any capability gap, and treat gaps as the [UI policy](../../rules/ui-kit.md) decision table says.
 
-When the dial-design plugin is installed, also check its DIAL page patterns (through its `dial-design-vibecode` skill) for the same kind of screen. Where the frame matches a pattern's layout (browse grid, details drawer, editor form, settings), keep the pattern's structure and components so the screen stays consistent with the rest of DIAL. Where the frame and the pattern differ, the Figma frame wins; note the difference.
+When the dial-design plugin is installed, also check its DIAL page patterns (through its `dial-design-vibecode` skill) for the same kind of screen. Where the frame matches a pattern's layout (browse grid, details drawer, editor form, settings), keep the pattern's structure and components so the screen stays consistent with the rest of DIAL. Where the frame and the pattern differ, the Figma frame wins; note the difference. Without dial-design, compare against the plugin's own [page patterns](../../patterns/README.md) the same way.
 
 ## 3. Build
 
