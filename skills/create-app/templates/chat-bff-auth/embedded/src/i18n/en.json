@@ -1,0 +1,29 @@
+{
+  "app": {
+    "name": "__APP_TITLE__"
+  },
+  "auth": {
+    "blocked": "The sign-in window was blocked. Allow pop-ups for this site and try again.",
+    "checkingSession": "Checking your session…",
+    "loadingProviders": "Loading sign-in options…",
+    "noProviders": "No sign-in options are configured. Contact your administrator.",
+    "providersError": "The sign-in options could not be loaded.",
+    "providersLabel": "Sign-in options",
+    "retry": "Try again",
+    "signIn": "Log in",
+    "signInDescription": "Sign in to continue. The sign-in opens in a new window.",
+    "signInTitle": "Log in to __APP_TITLE__",
+    "slow": "Signing in is taking longer than expected. Finish it in the sign-in window, or log in again.",
+    "waiting": "Finish signing in in the window that opened."
+  },
+  "home": {
+    "description": "Built with the AI DIAL UI kit.",
+    "greet": "Say hello",
+    "greeting": "Hello from AI DIAL!"
+  },
+  "host": {
+    "misconfiguredTitle": "This app is not connected to DIAL",
+    "misconfiguredDescription": "The DIAL host origin or the application name is not configured. Contact your administrator.",
+    "saveFailed": "The application could not be saved."
+  }
+}

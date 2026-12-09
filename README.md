@@ -137,4 +137,4 @@ patterns/                         page patterns, used when dial-design is not in
 
 `plugin.json` sets `version`, so installed copies update only when the version changes. Bump it with every release.
 
-Before you change the create-app templates or the version pins, scaffold each profile (standalone, standalone with DIAL Chat BFF sign-in, quick-app, viewer, visualizer) into a scratch directory and run `npm run verify && npm run build`.
+Before you change the create-app templates or the version pins, scaffold each profile (standalone, quick-app, viewer, visualizer), each also with DIAL Chat BFF sign-in, into a scratch directory and run `npm run verify && npm run build`.

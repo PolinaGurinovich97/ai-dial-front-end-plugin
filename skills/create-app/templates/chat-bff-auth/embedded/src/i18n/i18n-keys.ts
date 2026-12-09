@@ -1,0 +1,22 @@
+/* Every translation key the application references; t() takes a member, never a string literal. */
+export enum I18nKey {
+  AppName = 'app.name',
+  AuthBlocked = 'auth.blocked',
+  AuthCheckingSession = 'auth.checkingSession',
+  AuthLoadingProviders = 'auth.loadingProviders',
+  AuthNoProviders = 'auth.noProviders',
+  AuthProvidersError = 'auth.providersError',
+  AuthProvidersLabel = 'auth.providersLabel',
+  AuthRetry = 'auth.retry',
+  AuthSignIn = 'auth.signIn',
+  AuthSignInDescription = 'auth.signInDescription',
+  AuthSignInTitle = 'auth.signInTitle',
+  AuthSlow = 'auth.slow',
+  AuthWaiting = 'auth.waiting',
+  HomeDescription = 'home.description',
+  HomeGreet = 'home.greet',
+  HomeGreeting = 'home.greeting',
+  HostMisconfiguredDescription = 'host.misconfiguredDescription',
+  HostMisconfiguredTitle = 'host.misconfiguredTitle',
+  HostSaveFailed = 'host.saveFailed',
+}

@@ -17,7 +17,10 @@ Take what `$ARGUMENTS` gives and ask only for what is missing:
 - **Display title**, for example "Model Garden". It is used as the page title and as the `app.name` translation.
 - **Profile**: `standalone`, or embedded with a role: `quick-app` (application editor), `viewer` (Custom Viewer), or `visualizer`. Read the [embedded profile](../../profiles/embedded.md) role section for an embedded app before going on.
 - **Standalone only**: the BFF URL to proxy `/api` to, if the app has a backend-for-frontend. No BFF means no proxy.
-- **Standalone with a BFF**: whether users sign in with the DIAL Chat BFF (chat-api) session. If they do, the BFF is chat-api; a local one listens on `http://localhost:5000`. chat-api keeps the session in a host-only cookie and accepts only one cross-origin frontend (`CORS_ORIGIN`, which DIAL Chat itself uses). So the app is always served on its own origin with `/api` routed to chat-api, and it never calls chat-api cross-origin. An embedded app cannot use this session unless it is served from DIAL Chat's own origin, and this skill does not set that up.
+- **DIAL Chat BFF sign-in** (a standalone app with a BFF, or any embedded app): whether users sign in with the session of DIAL Chat's BFF (chat-api). If they do, the BFF is chat-api; a local one listens on `http://localhost:5000`.
+  - chat-api keeps the session in a host-only cookie and accepts only one cross-origin frontend (`CORS_ORIGIN`, which DIAL Chat itself uses). So the app is always served on its own origin with `/api` routed to chat-api, and it never calls chat-api cross-origin.
+  - An embedded app signs in in a window of its own, because identity providers refuse to render inside DIAL Chat's iframe.
+  - An embedded app must be served from the same site as DIAL Chat: a host under the same registrable domain, such as `editor.example.com` next to `chat.example.com`. Browsers block or partition the cookies of a cross-site iframe, so a cross-site app never sees its session. Without such a host, the embedded app needs its own sign-in.
 
 ## 2. Check prerequisites
 
@@ -33,13 +36,18 @@ From this skill's directory:
    - Copy the role's host bridge from `templates/embedded/roles/<role>/` (`editor` for `quick-app`, `viewer`, or `visualizer`): `HostProvider.tsx` to `src/host/HostProvider.tsx`, and its `HostProvider.spec.tsx` to `src/host/tests/HostProvider.spec.tsx`.
    - The visualizer bridge handles both registrations: `onData` for a visualizer registered by MIME type and `onGroupedData` for one registered per application. Remove the one the visualizer does not use, with its test.
    - Do not copy the `roles/` folder itself into the app.
-3. Standalone app that signs in with the DIAL Chat BFF: copy `templates/chat-bff-auth/` over the result. It adds `src/auth/` with its tests and replaces `src/main.tsx`, `src/i18n/en.json`, and `src/i18n/i18n-keys.ts`. `src/auth/` holds:
-   - `auth-api.ts`: the session contract. `apiFetch` and `apiJson` send the cookie and the CSRF token, keep the token the BFF rotates, retry once after a CSRF rejection, and turn a 401 into `UnauthorizedError`.
-   - `UserProvider.tsx`: `useUser()` returns `status`, `user`, `refresh`, and `signOut`.
-   - `RequireAuth.tsx`: shows the kit `Spinner` while the session loads. A signed-out user goes straight to the only provider. The kit `LoginScreen` lists the providers instead when there are several, after a sign-out, or when a redirect came back without a session.
-   - `sign-in-state.ts`: the redirect-loop and sign-out markers.
+3. DIAL Chat BFF sign-in:
+   - Copy `templates/chat-bff-auth/common/` over the result. Then copy `templates/chat-bff-auth/standalone/` for a standalone app, or `templates/chat-bff-auth/embedded/` for an embedded app, without its `roles/` folder.
+   - Together they add `src/auth/` with its tests and replace `src/main.tsx`, `src/i18n/en.json`, and `src/i18n/i18n-keys.ts`. The embedded overlay also adds `public/auth-complete.html` and `public/auth-complete.js`.
+   - Quick App: also copy from `templates/chat-bff-auth/embedded/roles/editor/` `HostRequireAuth.tsx` to `src/auth/`, its `HostRequireAuth.spec.tsx` to `src/auth/tests/`, and `main.tsx` over `src/main.tsx`. It passes the editor host's `reportLoggedOut` to `RequireAuth`, so DIAL Chat explains the missing `ReadyToSave` instead of reporting the editor as not ready.
+   - `src/auth/` holds:
+     - `auth-api.ts`: the session contract. `apiFetch` and `apiJson` send the cookie and the CSRF token, keep the token the BFF rotates, retry once after a CSRF rejection, and turn a 401 into `UnauthorizedError`.
+     - `UserProvider.tsx`: `useUser()` returns `status`, `user`, `refresh`, and `signOut`.
+     - `sign-in-state.ts`: the redirect-loop and sign-out markers.
+     - `RequireAuth.tsx`, standalone: shows the kit `Spinner` while the session loads. A signed-out user goes straight to the only provider. The kit `LoginScreen` lists the providers instead when there are several, after a sign-out, or when a redirect came back without a session.
+     - `RequireAuth.tsx`, embedded: shows the `Spinner`, then a kit `StateScreen` for a signed-out user. The screen has one "Log in" button for the provider the host named in `authProvider`, or one button per provider. A click opens the sign-in in a window of its own (`sign-in-window.ts`). The BFF returns that window to `auth-complete.html`, which closes it, and the frame polls `/auth/me` until the session exists. The screen says when the browser blocks the window or sign-in takes long. `onSignedOut` runs each time the session resolves signed out.
 4. Replace `__APP_TITLE__` in `index.html` and `src/i18n/en.json` with the display title.
-5. Standalone app with a BFF: add a `server.proxy` entry to `vite.config.ts` that sends `/api` to `process.env.BFF_PROXY_TARGET ?? '<the BFF URL>'` with `changeOrigin: true`. With DIAL Chat BFF sign-in, the proxy also carries the identity provider's return to `/api/v1/auth/callback/<provider>`, so the session cookie is set on the app's own origin.
+5. Standalone app with a BFF, and any app with DIAL Chat BFF sign-in: add a `server.proxy` entry to `vite.config.ts` that sends `/api` to `process.env.BFF_PROXY_TARGET ?? '<the BFF URL>'` with `changeOrigin: true`. With DIAL Chat BFF sign-in, the proxy also carries the identity provider's return to `/api/v1/auth/callback/<provider>`, so the session cookie is set on the app's own origin.
 
 ## 4. Write package.json
 
@@ -112,9 +120,9 @@ Both ways below produce the same thing: `src/theme/` with a bundled `dial-themes
   2. Copy `templates/theme/` over the result. It adds `src/theme/theme-config.ts`, `src/theme/DialThemeProvider.tsx` with its tests, and `public/theme-init.js`.
   3. Replace `__THEMES_REVISION__` in `src/theme/theme-config.ts` with the short sha.
   4. In `index.html`, add `<script src="/theme-init.js"></script>` to `<head>`, after the `<title>`.
-  5. In `src/main.tsx`, wrap the content of `I18nextProvider` in `DialThemeProvider` (imported from `./theme/DialThemeProvider`). In an embedded app it goes around `HostProvider`. With DIAL Chat BFF sign-in it goes around `UserProvider`, so the sign-in screen is themed too; place dial-design's provider the same way.
+  5. In `src/main.tsx`, wrap the content of `I18nextProvider` in `DialThemeProvider` (imported from `./theme/DialThemeProvider`). In an embedded app it goes around `HostProvider`. In a standalone app with DIAL Chat BFF sign-in it goes around `UserProvider`, so the sign-in screen is themed too. Place dial-design's provider the same way.
 
-A viewer or visualizer also follows the theme id the host sends with its data. A visualizer's URL carries no `?theme=`, so this is the only way it gets the host theme. With either theme source, copy the role's `HostThemeSync.tsx` from `templates/embedded/roles/<role>/` to `src/host/HostThemeSync.tsx` and its `HostThemeSync.spec.tsx` to `src/host/tests/`, and render `<HostThemeSync />` inside `HostProvider`, before the app's content. It passes `useHost().themeId` (viewer) or `useHost().layout.themeId` (visualizer) to `useDialTheme().setMode`. Do not copy it when this step was skipped: it imports `src/theme/`. Ids the theme data does not define fall back to the light theme.
+A viewer or visualizer also follows the theme id the host sends with its data. A visualizer's URL carries no `?theme=`, so this is the only way it gets the host theme. With either theme source, copy the role's `HostThemeSync.tsx` from `templates/embedded/roles/<role>/` to `src/host/HostThemeSync.tsx` and its `HostThemeSync.spec.tsx` to `src/host/tests/`, and render `<HostThemeSync />` inside `HostProvider`, before the app's content. With DIAL Chat BFF sign-in, put it before `UserProvider`, so the sign-in screen follows the host theme too. It passes `useHost().themeId` (viewer) or `useHost().layout.themeId` (visualizer) to `useDialTheme().setMode`. Do not copy it when this step was skipped: it imports `src/theme/`. Ids the theme data does not define fall back to the light theme.
 
 ## 7. Verify
 
@@ -138,22 +146,27 @@ Report the directory, the profile and role, the installed versions of the kit, R
 - If step 6b was skipped because GitHub was unreachable: add the themes later through the setup skill.
 - DIAL Chat BFF sign-in:
   - Call the BFF through `apiFetch` and `apiJson` from `src/auth/auth-api.ts`, never through a bare `fetch`. A 401 there makes `UserProvider` check the session again, and it signs the user out only if the session is gone. Read the user and `signOut` from `useUser()`.
-  - Local development needs chat-api running (`npm run start:api` in ai-dial-chat). Set these in chat-api's environment:
-    - `AUTH_ADDITIONAL_CALLBACK_BASE_URLS=http://127.0.0.1:5173`, comma-separated with any existing entries. Login, the callback, and the CSRF origin check then accept the app's origin.
+  - Local development needs chat-api running (`npm run start:api` in ai-dial-chat). Below, `<app origin>` is `http://127.0.0.1:5173` for a standalone app and `http://localhost:5173` for an embedded one (see the embedded items). Set these in chat-api's environment:
+    - `AUTH_ADDITIONAL_CALLBACK_BASE_URLS=<app origin>`, comma-separated with any existing entries. Login, the callback, and the CSRF origin check then accept the app's origin.
     - `AUTH_COOKIE_SECURE=false`, because the dev server runs on plain HTTP.
-    - With each identity provider, register `http://127.0.0.1:5173/api/v1/auth/callback/<provider id>` as a redirect URI.
+    - With each identity provider, register `<app origin>/api/v1/auth/callback/<provider id>` as a redirect URI.
     - `BFF_PROXY_TARGET` points the dev server at another chat-api. Its operators must then add the dev origin to `AUTH_ADDITIONAL_CALLBACK_BASE_URLS` and register its redirect URI. A chat-api with secure cookies may not keep a session on the plain-HTTP dev origin, so prefer a local one.
   - Operator steps for production:
-    - Serve the app on its own host, with `/api` on that host routed to the chat-api deployment.
+    - Serve the app on its own host, with `/api` on that host routed to the chat-api deployment. An embedded app's host must be on the same site as DIAL Chat (step 1).
     - Add the app's public URL to `AUTH_ADDITIONAL_CALLBACK_BASE_URLS`.
     - Register `<app URL>/api/v1/auth/callback/<provider id>` with each identity provider.
     - Do not set `CORS_ORIGIN` to the app: it holds one origin, and the CSRF check of DIAL Chat itself relies on it.
-  - The session cookie belongs to one host, so users sign in to the app separately from DIAL Chat. An active identity-provider session makes that a redirect without a password prompt. Signing out ends the BFF session but not the provider's, as in DIAL Chat. The sign-in screen then lists the providers instead of signing the user straight back in.
+  - The session cookie belongs to one host, so users sign in to the app separately from DIAL Chat. An active identity-provider session makes that a redirect without a password prompt. Signing out ends the BFF session but not the provider's, as in DIAL Chat. The standalone sign-in screen then lists the providers instead of signing the user straight back in.
+  - Embedded apps:
+    - In development, open DIAL Chat and the app on the same host name, `localhost`: a site is the host without its port, so `localhost` and `127.0.0.1` are different sites. Set `VITE_DIAL_HOST_ORIGIN` to DIAL Chat on `localhost` (for example `http://localhost:4207`), and register the app in DIAL Core and `ALLOWED_IFRAME_ORIGINS` as `http://localhost:5173`.
+    - Cookies do not keep ports apart, so in development the app shares DIAL Chat's session: it usually opens signed in, and signing out of one signs out of the other.
+    - The sign-in needs a click, because a browser blocks a window that opens by itself. The window inherits the frame's sandbox. For a visualizer, DIAL Chat's sandbox allows scripts, forms, same-origin access and pop-ups. Check that the identity provider's sign-in page works there.
+    - Quick App: call `reportReadyToSave` from `App` once the application model loads. `App` mounts only for a signed-in user, so it reports readiness again after each new sign-in.
 - Embedded apps:
   - Copy `.env.example` to `.env.local` and set `VITE_DIAL_HOST_ORIGIN`. Viewers and visualizers also set `VITE_DIAL_APP_NAME`, which must equal the viewer title or the visualizer registry entry's `title` exactly.
   - Viewers and visualizers, if step 6b was skipped: once themes are added, copy the role's `HostThemeSync` as step 6b describes. A visualizer gets the host theme only from `useHost().layout.themeId`: its URL carries no `?theme=`.
   - Implement the save handler (`registerSaveHandler`, which also runs for Preview with no General data) and the readiness, validity, and dirty reporting for a Quick App; call `reportApplicationUpdated` when the editor changes the application by itself.
-  - The app's own sign-in is still to do: no token comes from the host.
+  - Without DIAL Chat BFF sign-in, the app's own sign-in is still to do: no token comes from the host.
   - Operator steps:
     - Register the app's URL in DIAL Core: `dial:applicationTypeEditorUrl` in the application type schema for a Quick App; `viewer_url` or `dial:applicationTypeViewerUrl` for a viewer; an entry in DIAL Chat's `CUSTOM_VISUALIZERS` (by MIME type) or `APPLICATION_VISUALIZERS` (per application) for a visualizer.
     - Add the app's origin to `ALLOWED_IFRAME_ORIGINS` in chat-api.

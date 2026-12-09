@@ -40,6 +40,13 @@ No access token crosses the frame, and the DIAL Chat browser session does not ho
 - Third-party cookie and storage restrictions: an app on a different site from DIAL Chat runs as a third party in the iframe. Verify that its session survives in the target browsers (for example with partitioned cookies, or by hosting the app on the same site as DIAL Chat).
 - Toolset, application-credential, and external-service sign-ins that the host performs on the app's request (Quick Apps only, see below). Credentials never cross the frame; the host reports only the outcome.
 
+An app on the same site as DIAL Chat can sign in with the session of DIAL Chat's BFF (chat-api), which create-app sets up from `skills/create-app/templates/chat-bff-auth/` (`common/` plus `embedded/`):
+
+- The app's own host routes `/api` to chat-api, and that host is listed in `AUTH_ADDITIONAL_CALLBACK_BASE_URLS`.
+- Identity providers refuse to render in the iframe, so a click opens the sign-in in a window of its own. The BFF returns that window to `auth-complete.html`, which closes it.
+- The frame polls `/auth/me` until the session exists, as DIAL Chat's overlay does. It does not wait on messages from the window, because the provider's pages may cut the link between the two windows.
+- A Quick App reports a signed-out session with `sendLoggedOut()` through the template's `HostRequireAuth`.
+
 ## Quick App / application editor (`AppsEditorClient`)
 
 **Query parameters** DIAL Chat appends (all optional, parse with `URLSearchParams`): `applicationName` (the message namespace: the application type schema's display name, use it verbatim), `id` (application id), `theme` (theme id), `authProvider`, `applicationCredentials` and `externalServiceLogin` (`"true"`/`"false"` capability flags, both `true` only when the deployment enables application authentication).
