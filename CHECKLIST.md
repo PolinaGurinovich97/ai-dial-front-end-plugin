@@ -1,0 +1,55 @@
+# dial-frontend checklist
+
+A step-by-step checklist for working with the plugin, from installation to a pull request. See [README.md](README.md) for what each command does.
+
+## One-time setup
+
+- [ ] Node.js 22.2 or later and npm 10.7 or later (`node -v`, `npm -v`)
+- [ ] Network access to the npm registry and GitHub
+- [ ] The plugin is installed:
+  ```text
+  /plugin marketplace add <git URL of this repository>
+  /plugin install dial-frontend@dial-frontend-plugins
+  ```
+- [ ] Optional: the [dial-design](https://github.com/YMatviiko/dial-design-plugin) plugin is installed (page patterns, light and dark themes, validator)
+- [ ] For Figma designs: the Figma MCP server is connected
+- [ ] For the responsive audit: Playwright is in the project and a browser is installed (`npx playwright install chromium`, or an installed Chrome or Edge)
+
+## New app
+
+- [ ] Pick the type: `standalone`, `quick-app`, `viewer`, or `visualizer`
+- [ ] Run `/dial-frontend:create-app <name> <type>`
+- [ ] typecheck, lint, tests, and build pass (create-app runs them itself)
+- [ ] `.mcp.json` registers `ai-dial-ui-kit`; restart Claude Code or run `/mcp`
+- [ ] Run `/dial-frontend:init` (add `--embedded` for apps inside DIAL Chat's iframe) and commit the rules
+
+## Existing app
+
+- [ ] Register the kit MCP server: `/dial-frontend:setup register the ui-kit MCP server`, then restart Claude Code or run `/mcp`
+- [ ] Run `/dial-frontend:init [--embedded]` and commit `.claude/rules/dial-frontend/`
+- [ ] If needed: upgrade the kit, set up Tailwind, the theme, and i18n with `/dial-frontend:setup`
+
+## Building a screen
+
+- [ ] Build with `/dial-frontend:build-ui <description>` or `/dial-frontend:figma <URL>`
+- [ ] Generation 2 kit components are used: no hand-rolled buttons, inputs, dropdowns, etc., and no new legacy `Dial*` components
+- [ ] Every visible string and `aria-label` goes through i18n (`I18nKey`); new keys are in `en.json`
+- [ ] Colors, typography, and spacing come from tokens: no hex colors, no `dark:` classes, `dial-*-text` for text
+- [ ] Icons use `stroke={DIAL_KIT_ICON_STROKE}`
+- [ ] Layout is mobile-first with the `mobile:`/`desktop:` variants
+- [ ] RTL: logical properties (`ms-`/`me-`, `start`/`end`)
+- [ ] States follow loading → error → empty → content; skeletons come from the kit
+- [ ] The screen works in light and dark themes
+- [ ] Tests are written (Vitest and Testing Library)
+
+## Before a pull request
+
+- [ ] `/dial-frontend:ui-kit-review`: no markup left that the kit already ships
+- [ ] `/dial-frontend:i18n-strings`: no untranslated text
+- [ ] `/dial-frontend:responsive-design <url>`: no horizontal overflow, touch targets of 44px or more, RTL is correct, no console errors
+- [ ] `/dial-frontend:review`: all **Critical** and **Required** findings are fixed
+- [ ] `npm run verify && npm run build` pass
+
+## After a plugin update
+
+- [ ] Rerun `/dial-frontend:init`, review the rule differences, and commit them
