@@ -32,13 +32,13 @@ No host iframe protocol is part of this profile. If the app must also run inside
 
 DIAL apps switch themes by setting the DIAL CSS variables (`--bg-layer-base`, `--text-primary`, …) on the document, from the theme configuration in epam/ai-dial-chat-themes, with the light palette as the Tailwind fallback. Light, dark, and system (follow the OS) are the standard modes.
 
-The dial-design plugin ships the standalone-app recipe that does this the same way DIAL Chat does:
+New apps get this the same way DIAL Chat does it, from the dial-design plugin's standalone-app recipe when that plugin is installed, and otherwise from the create-app theme templates (`skills/create-app/templates/theme/`). Both provide:
 
-- `dial-theme.ts`;
-- `DialThemeProvider` with `useDialTheme()`, which returns `mode`, `themeId`, `setMode`, and a themed `image(key)`;
+- `src/theme/` with a bundled copy of the theme data (`dial-themes.json`);
+- `DialThemeProvider` with `useDialTheme()`, which returns `mode`, `themeId`, and `setMode` (dial-design's recipe also adds a themed `image(key)`);
 - `theme-init.js`, loaded in `<head>` so a reload does not flash the light theme.
 
-Its `?theme=dark` parameter previews a theme. Use that recipe rather than writing your own. Components never branch on the theme: no `dark:` classes, fixed colours, or `isDark ? …` styles. Logos come in light and dark versions, and a region in a different theme wraps itself in the kit `ThemeScope`.
+The `?theme=dark` parameter previews a theme. Use one of these rather than writing a third. Components never branch on the theme: no `dark:` classes, fixed colours, or `isDark ? …` styles. Logos come in light and dark versions, and a region in a different theme wraps itself in the kit `ThemeScope`.
 
 ## Tooling and migrations
 

@@ -90,7 +90,7 @@ Run the audit only when the user asks to check responsiveness, or as the final c
    It saves one full-page screenshot per width (and per direction with `--rtl`) and lists horizontal overflow, touch targets under 44px at mobile widths (honouring the kit's pointer-target utilities), and console errors.
    - Playwright must be resolvable from the project (`npm install -D playwright`, after asking), or pass `--playwright <path>` to an installed copy. Browsers: `npx playwright install chromium`, or an installed Chrome or Edge.
    - Screens behind sign-in: pass a Playwright `--storage-state` file. If a Playwright MCP server is available, you can instead open a visible browser, ask the user to sign in, and inspect the same widths with its resize, screenshot, and evaluate tools.
-   - Dark theme: when the app uses the DIAL theme recipe (dial-design's `DialThemeProvider`, or DIAL Chat's own), audit `<url>?theme=dark` (append `&theme=dark` if the URL already has a query) into a separate `--out` folder and check that nothing disappears or keeps a light colour.
+   - Dark theme: when the app uses the DIAL theme recipe (`DialThemeProvider` from dial-design or from create-app's theme templates, or DIAL Chat's own), audit `<url>?theme=dark` (append `&theme=dark` if the URL already has a query) into a separate `--out` folder and check that nothing disappears or keeps a light colour.
 3. **Look at every screenshot** (read the PNG files). A blank or half-rendered frame is a failure, not a pass.
 4. Verify each candidate in the code before reporting it. An "overflow" may be an intentionally scrollable region; a "small target" may be an inline text link (exempt under WCAG 2.5.5).
 5. Report findings grouped by width, with screenshot paths and the fix for each.

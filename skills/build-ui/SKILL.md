@@ -31,7 +31,7 @@ When the `dial-design:dial-design-vibecode` skill is available in this session, 
 - Patterns are desktop layouts. Adapt them mobile-first with the `mobile:` / `desktop:` variants.
 - Screenshots come from the responsive audit, which runs on any OS.
 
-Without dial-design, this skill does all of the steps itself.
+Without dial-design, this skill does all of the steps itself: page structure comes from the plugin's own [page patterns](../../patterns/README.md), and component lookups go through the kit's MCP server.
 
 ## Workflow
 
@@ -41,7 +41,7 @@ Without dial-design, this skill does all of the steps itself.
 
 3. **Map the screen to kit components before coding.**
    - *With dial-design*: follow its Setup Check and Component Mapping Plan. Start a new screen from the closest DIAL page pattern, map every element to a 2.0 component, and check props with its `info` command. Add to the plan which strings become i18n keys and how the layout adapts to mobile.
-   - *Without dial-design*: for each main control, call the `ai-dial-ui-kit` MCP server. Use `searchEntity` to find candidates, then `getEntityDetails` for the chosen component's props and example. Prefer Generation 2 components (exported without the `Dial` prefix). If the MCP server is not available, say so, read the installed type declarations in `node_modules/@epam/ai-dial-ui-kit/dist/src` instead, and suggest the setup skill to register the server.
+   - *Without dial-design*: for a new screen without a design, pick the closest of the plugin's [page patterns](../../patterns/README.md) by layout and keep its structure and components. Then, for each main control, call the `ai-dial-ui-kit` MCP server. Use `searchEntity` to find candidates, then `getEntityDetails` for the chosen component's props and example. Prefer Generation 2 components (exported without the `Dial` prefix). If the MCP server is not available, say so, read the installed type declarations in `node_modules/@epam/ai-dial-ui-kit/dist/src` instead, and suggest the setup skill to register the server.
    - Either way, record each decision as a kit component, a composition of kit components, or a capability gap, and handle gaps as the decision table in the UI policy says. Keep the plan short and proceed when implementation was requested.
 
 4. **Implement.** Build the requested interaction with its loading, empty, error, and disabled states.
@@ -66,4 +66,4 @@ Without dial-design, this skill does all of the steps itself.
 - Do not install, upgrade, or reconfigure packages as a side effect of a UI change; use the setup skill for that.
 - Do not expand the task into unrelated legacy cleanup. Mention legacy `Dial*` usage you notice nearby as a separate follow-up.
 - When asked only to review UI, make no changes and use the review skill instead.
-- For a throwaway HTML mockup, use dial-design's `dial-html-prototype`, not this skill.
+- For a throwaway HTML mockup, use dial-design's `dial-html-prototype`, not this skill. Without dial-design, say that mockups need that plugin.

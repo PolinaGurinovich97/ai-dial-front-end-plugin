@@ -1,0 +1,2 @@
+# Git for Windows sets core.autocrlf=true; without this a checkout gets CRLF and `prettier --check` fails.
+* text=auto eol=lf

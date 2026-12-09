@@ -11,7 +11,7 @@ A step-by-step checklist for working with the plugin, from installation to a pul
   /plugin marketplace add <git URL of this repository>
   /plugin install dial-frontend@dial-frontend-plugins
   ```
-- [ ] Optional: the [dial-design](https://github.com/YMatviiko/dial-design-plugin) plugin is installed (page patterns, light and dark themes, validator)
+- [ ] Optional: the [dial-design](https://github.com/YMatviiko/dial-design-plugin) plugin is installed (Figma-based page patterns, its theme recipe, validator, HTML prototypes). Without it, dial-frontend uses its own patterns and theme templates. With both installed, build screens through `/dial-frontend:build-ui`.
 - [ ] For Figma designs: the Figma MCP server is connected
 - [ ] For the responsive audit: Playwright is in the project and a browser is installed (`npx playwright install chromium`, or an installed Chrome or Edge)
 
