@@ -15,7 +15,7 @@ Use the installed `@epam/ai-dial-ui-kit` MCP server's `searchEntity` and `getEnt
 
 A new screen without a design starts from the closest DIAL page pattern when the dial-design plugin provides them (browse grids of `CardShell`, details in a `SideDrawer`, editor forms of `FormSection`, settings in a `Popup`), keeping the app's own shell and navigation.
 
-Use Generation 2 components for new UI. Identify them from their documented export and generation, not an arbitrary local variable name. Do not introduce legacy `Dial*` components as an implicit fallback. Existing unrelated legacy usage is reported separately from the requested change.
+Use Generation 2 components for new UI. Identify them from their documented export and generation, not an arbitrary local variable name. Do not introduce legacy `Dial*` components as an implicit fallback: `searchEntity` ranks Generation 2 first, and a legacy result carries a "Use instead" pointer to follow. Use a `Dial*` component only when the lookup shows it has no Generation 2 replacement. When migrating a `Dial*` call site, confirm the new signature with `getEntityDetails`; props differ between generations. Existing unrelated legacy usage is reported separately from the requested change.
 
 | Need                                                      | Action                                                                        |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -35,9 +35,11 @@ For an explicitly pixel-preserving migration, retain exact legacy values only wi
 
 Prefer Tailwind utilities over the `style` prop; use `style` only for computed values and CSS custom properties. Compose conditional classes with `mergeClasses`, never template literals or `.join(' ')`, and call it during render, not at module scope: a module-level `mergeClasses(…)` runs on import and breaks every test that mocks the kit. Use full literal utilities for dynamic alternatives.
 
-Write Tailwind v4 canonical classes: `shrink-0`/`grow` (not `flex-shrink-0`/`flex-grow`), `wrap-break-word` (not `break-words`), `inset-s-*`/`inset-e-*` (not `start-*`/`end-*`), a trailing `!` (`h-1!`), scale values over arbitrary ones (`z-70`, not `z-[70]`), and `w-(--x)` for CSS variables.
+Write Tailwind v4 canonical classes: `shrink-0`/`grow` (not `flex-shrink-0`/`flex-grow`), `wrap-break-word` (not `break-words`), `wrap-anywhere` (not `[overflow-wrap:anywhere]`), `inset-s-*`/`inset-e-*` (not `start-*`/`end-*`), a trailing `!` (`h-1!`), scale values over arbitrary ones (`z-70`, not `z-[70]`), `w-(--x)` for CSS variables, `*:flex-1` (not `[&>*]:flex-1`), `translate-y-[-3px]` (not `-translate-y-[3px]`), `@container` (not `[container-type:inline-size]`), and an arbitrary value over an arbitrary property (`gap-[0.04em]`, not `[gap:0.04em]`). When the project lints with `tailwindcss/enforces-canonical-classname`, its message names the replacement for anything not listed.
 
-Use Tabler icons (`@tabler/icons-react`) and pass the kit tokens on every outline icon: `size={DIAL_ICON_SIZE.MD} stroke={DIAL_KIT_ICON_STROKE}`, never the literal `1.5` and never Tabler's default 2px. Filled glyphs (`Icon*Filled`) take no stroke. Empty-state illustrations come from the kit's `NoDataContent`. Decorative icons are `aria-hidden`.
+Use Tabler icons (`@tabler/icons-react`) and pass the kit tokens on every outline icon: `size={DIAL_ICON_SIZE.MD} stroke={DIAL_KIT_ICON_STROKE}`, never the literal `1.5` and never Tabler's default 2px. Filled glyphs (`Icon*Filled`) take no stroke. Empty-state illustrations come from the kit's `NoDataContent`; a custom illustration of 48px or more takes `stroke={1}`. Decorative icons are `aria-hidden`.
+
+Border widths use plain Tailwind: `border` (1px) for controls, standalone dividers, and table frames; `border-2` for active or selected highlighting; `0.5px` in a stylesheet for dividers inside a table.
 
 Every screen works in the DIAL light and dark themes. Colour comes only from kit token classes, which switch with the theme. Do not:
 

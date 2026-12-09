@@ -24,7 +24,11 @@ import {
   readHostQuery,
 } from './host-config';
 
-/** Validates the host's General step, saves the application, and resolves whether anything changed. */
+/**
+ * Saves the application and resolves whether anything changed. `general` is
+ * the host's General step (validate it against your own schema); it is
+ * `undefined` when the host's Preview asks for a save of the editor's own data.
+ */
 export type SaveHandler = (general: unknown) => Promise<boolean>;
 
 /** The DIAL Chat application-editor host, as seen by a Quick App or other editor. */
@@ -43,6 +47,8 @@ export interface EditorHost {
   reportValidity: (isValid: boolean) => void;
   /** Call whenever unsaved changes appear or disappear. */
   reportDirty: (isDirty: boolean) => void;
+  /** Call after the editor changed the application by itself, outside a save the host asked for; the host reloads it. */
+  reportApplicationUpdated: () => void;
 }
 
 enum SessionState {
@@ -150,6 +156,10 @@ export const HostProvider = ({ children }: Props) => {
     clientRef.current?.sendDirtyState(isDirty);
   }, []);
 
+  const reportApplicationUpdated = useCallback(() => {
+    clientRef.current?.sendUpdatedApplication();
+  }, []);
+
   const host = useMemo<EditorHost>(
     () => ({
       query,
@@ -159,6 +169,7 @@ export const HostProvider = ({ children }: Props) => {
       reportLoggedOut,
       reportValidity,
       reportDirty,
+      reportApplicationUpdated,
     }),
     [
       query,
@@ -168,6 +179,7 @@ export const HostProvider = ({ children }: Props) => {
       reportLoggedOut,
       reportValidity,
       reportDirty,
+      reportApplicationUpdated,
     ],
   );
 

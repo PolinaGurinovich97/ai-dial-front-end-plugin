@@ -47,15 +47,15 @@ Without dial-design, this skill does all of the steps itself.
 4. **Implement.** Build the requested interaction with its loading, empty, error, and disabled states.
    - Every visible string and accessible name goes through i18n, using the project's key convention (in new DIAL apps, an `I18nKey` enum member, never a string literal passed to `t()`). Add new keys to the locale file and the key enum in the same change.
    - Colors, typography, and spacing come from theme utilities, `dial-*-text` classes, and kit tokens. Do not add hex values, arbitrary font sizes, `dark:` classes, or styles chosen by theme; every screen must work in light and dark.
-   - Use `mergeClasses` from the kit for conditional classes, Tabler icons with `DIAL_KIT_ICON_STROKE`, logical properties (`ms`/`me`, `ps`/`pe`, `inset-s`/`inset-e`) for direction, the `mobile:` / `desktop:` variants for layout bands, kit skeletons with `useSkeletonTiming` for loading, and `Highlight` for search matches.
+   - Use `mergeClasses` from the kit for conditional classes, Tabler icons with `DIAL_KIT_ICON_STROKE`, logical properties (`ms`/`me`, `ps`/`pe`, `inset-s`/`inset-e`) for direction, the `mobile:` / `desktop:` variants for layout bands (`phone:` / `tablet:` only when the design has a distinct phone or tablet layout), built-in `Grid`/`Dropdown` loading or kit skeletons with `useSkeletonTiming` for loading, `overlayRole` on a `Dropdown` whose overlay is not plain menu items, and `Highlight` for search matches.
    - Keep data fetching, routing, and host communication in services, hooks, or providers; presentational components receive values and callbacks.
 
-5. **Test.** Add or update co-located `.spec.tsx` tests for the behavior you changed: role/name queries, `userEvent`, keyboard paths, loading/error states.
+5. **Test.** Add or update co-located `.spec.tsx` tests for the behavior you changed, as the tests rule describes: role/name queries, `userEvent`, keyboard paths, loading/error states, fake timers for delayed UI, and kit mocks that keep `LiveRegion` real.
 
 6. **Verify.** Run the project's typecheck, lint, and tests for the touched area, using the scripts in `package.json`. Then:
    - a. *With dial-design*: run its validator (`validate.mjs`, as its skill describes) and fix every error.
    - b. Run the [ui-kit-review](../ui-kit-review/SKILL.md) and [i18n-strings](../i18n-strings/SKILL.md) scanners on your changes and resolve the verified hits.
-   - c. For a visual change, run the [responsive audit](../responsive-design/SKILL.md#audit-a-running-app) against the running app: 360px and 1280px at least, with `--rtl` when text direction matters, and again with `?theme=dark` when the app uses the DIAL theme recipe. Look at the screenshots and report what you checked.
+   - c. For a visual change, run the [responsive audit](../responsive-design/SKILL.md#audit-a-running-app) against the running app: 360px and 1280px at least (plus 767 and 768 when you used `phone:` / `tablet:`), with `--rtl` when text direction matters, and again with `?theme=dark` when the app uses the DIAL theme recipe. Look at the screenshots and report what you checked.
 
    A failed check stays visible in the report; fix it within scope rather than suppressing it.
 

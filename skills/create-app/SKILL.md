@@ -29,8 +29,8 @@ From this skill's directory:
 1. Copy everything in `templates/base/` into the new directory, dotfiles included, and rename `gitignore` to `.gitignore`.
 2. Embedded apps:
    - Copy `templates/embedded/` over the result. It adds `.env.example`, `src/vite-env.d.ts`, `src/host/host-config.ts` with its test, and replaces `src/main.tsx`, `src/i18n/en.json`, and `src/i18n/i18n-keys.ts`.
-   - Copy the role's host bridge: `templates/embedded/roles/editor/HostProvider.tsx` for `quick-app`, `templates/embedded/roles/viewer/HostProvider.tsx` for `viewer` or `visualizer`. Its destination is `src/host/HostProvider.tsx`. For `quick-app`, also copy `roles/editor/HostProvider.spec.tsx` to `src/host/tests/HostProvider.spec.tsx`.
-   - For `visualizer`, adapt the viewer bridge: rename `ViewerHost` to `VisualizerHost`, read `width`, `height`, and `mobileHeight` from the layout, add `onGroupedData` if the visualizer handles grouped attachments, and remove the conversation reporting and locale handling, which visualizers do not have.
+   - Copy the role's host bridge from `templates/embedded/roles/<role>/` (`editor` for `quick-app`, `viewer`, or `visualizer`): `HostProvider.tsx` to `src/host/HostProvider.tsx`, and its `HostProvider.spec.tsx` to `src/host/tests/HostProvider.spec.tsx`.
+   - The visualizer bridge handles both registrations: `onData` for a visualizer registered by MIME type and `onGroupedData` for one registered per application. Remove the one the visualizer does not use, with its test.
    - Do not copy the `roles/` folder itself into the app.
 3. Replace `__APP_TITLE__` in `index.html` and `src/i18n/en.json` with the display title.
 4. Standalone app with a BFF: add a `server.proxy` entry to `vite.config.ts` that sends `/api` to `process.env.BFF_PROXY_TARGET ?? '<the BFF URL>'` with `changeOrigin: true`.
@@ -67,7 +67,7 @@ npm install --save-exact @epam/ai-dial-ui-kit react react-dom i18next react-i18n
 npm install --save-exact --save-dev typescript@~6.0 vite @vitejs/plugin-react tailwindcss @tailwindcss/vite \
   @types/react @types/react-dom @types/node vitest jsdom \
   @testing-library/react @testing-library/user-event @testing-library/jest-dom \
-  eslint@^9 @eslint/js@^9 typescript-eslint eslint-plugin-react-hooks eslint-plugin-jsx-a11y eslint-config-prettier globals \
+  eslint@^9 @eslint/js@^9 typescript-eslint eslint-plugin-react-hooks eslint-plugin-jsx-a11y eslint-plugin-tailwindcss eslint-config-prettier globals \
   prettier prettier-plugin-tailwindcss @modelcontextprotocol/sdk
 ```
 
@@ -78,7 +78,7 @@ npm install --save-exact --save-dev typescript@~6.0 vite @vitejs/plugin-react ta
 
 ## 6. Add the DIAL Tailwind theme
 
-`src/styles/tailwind-theme.css` is a copy of ai-dial-chat's `tools/tailwind/theme.css`. It maps the DIAL theme variables to Tailwind keys and defines the `mobile` and `desktop` variants. Fetch the current file and record where it came from:
+`src/styles/tailwind-theme.css` is a copy of ai-dial-chat's `tools/tailwind/theme.css`. It maps the DIAL theme variables to Tailwind keys and defines the responsive variants (`mobile`, `desktop`, and the design-driven `phone`, `tablet`, `tablet-up`). Fetch the current file and record where it came from:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/epam/ai-dial-chat/development/tools/tailwind/theme.css -o src/styles/tailwind-theme.css
@@ -117,12 +117,13 @@ Report the directory, the profile and role, the installed versions of the kit, R
 - Run `/dial-frontend:init` in the new project to install the DIAL rules into `.claude/rules/`.
 - If step 6b was skipped: install the dial-design plugin and ask for the DIAL theme recipe, or add theming later through the setup skill.
 - Embedded apps:
-  - Copy `.env.example` to `.env.local` and set `VITE_DIAL_HOST_ORIGIN`. Viewers and visualizers also set `VITE_DIAL_APP_NAME`, which must equal the viewer title or visualizer name exactly.
-  - Without the theme recipe, map the host's theme id from `useHost()` onto the app's theme.
-  - Implement the save handler (`registerSaveHandler`) and the readiness, validity, and dirty reporting for a Quick App.
+  - Copy `.env.example` to `.env.local` and set `VITE_DIAL_HOST_ORIGIN`. Viewers and visualizers also set `VITE_DIAL_APP_NAME`, which must equal the viewer title or the visualizer registry entry's `title` exactly.
+  - Without the theme recipe, map the host's theme id from `useHost()` onto the app's theme. A visualizer always does this from `useHost().layout.themeId`: its URL carries no `?theme=`.
+  - Implement the save handler (`registerSaveHandler`, which also runs for Preview with no General data) and the readiness, validity, and dirty reporting for a Quick App; call `reportApplicationUpdated` when the editor changes the application by itself.
   - The app's own sign-in is still to do: no token comes from the host.
   - Operator steps:
-    - Register the app's URL in DIAL Core: `dial:applicationTypeEditorUrl` in the application type schema for a Quick App; `viewer_url` or `dial:applicationTypeViewerUrl` for a viewer; the visualizer registry for a visualizer.
+    - Register the app's URL in DIAL Core: `dial:applicationTypeEditorUrl` in the application type schema for a Quick App; `viewer_url` or `dial:applicationTypeViewerUrl` for a viewer; an entry in DIAL Chat's `CUSTOM_VISUALIZERS` (by MIME type) or `APPLICATION_VISUALIZERS` (per application) for a visualizer.
     - Add the app's origin to `ALLOWED_IFRAME_ORIGINS` in chat-api.
+    - A visualizer that posts messages needs `ALLOW_VISUALIZER_SEND_MESSAGES` enabled.
     - Serve the app with `Content-Security-Policy: frame-ancestors <DIAL Chat origin>`.
   - If one build must serve several DIAL environments, replace the build-time `VITE_DIAL_HOST_ORIGIN` with runtime configuration.

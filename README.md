@@ -11,6 +11,8 @@ This plugin helps Claude Code build AI DIAL front-end applications on [`@epam/ai
 
 GitHub repositories can use the `owner/repo` shorthand. For GitLab or a private repository, use the full clone URL. Claude Code then authenticates with your existing git credentials. To share the plugin through a project, add the marketplace and the plugin to the project's `.claude/settings.json` (`extraKnownMarketplaces`, `enabledPlugins`).
 
+For a step-by-step walkthrough from installation to a pull request, see [CHECKLIST.md](CHECKLIST.md).
+
 ## Works with dial-design
 
 The designers' plugin, [dial-design](https://github.com/YMatviiko/dial-design-plugin), and this one split the work:
@@ -56,7 +58,7 @@ Where the two plugins disagree, dial-frontend's engineering rules apply:
 | `/dial-frontend:setup <what to set up>` | Run upgrades and setup in an existing app: kit upgrades, MCP registration, Tailwind and theme, i18n, and migration to the host connector. |
 | `/dial-frontend:figma <figma.com URL>` | Read a Figma design through the Figma MCP server, reconcile mobile and desktop frames, map them to kit components and DIAL tokens, and build with build-ui. |
 | `/dial-frontend:ui-kit-review [--base \| --pr \| --all]` | Find hand-rolled markup the kit already ships, legacy `Dial*` components, accessibility wiring mistakes, icon stroke, skeleton timing, and typography outside the `dial-*-text` scale. A bundled scanner lists candidates; each one is verified through MCP. |
-| `/dial-frontend:i18n-strings [roots] [--base]` | Find untranslated text: JSX literals, literal `aria-label`/`title`/`placeholder`, raw `t('…')` keys, literal error and label texts, and duplicate values in `en.json`. Bundled scanner. |
+| `/dial-frontend:i18n-strings [roots] [--base] [--locale <path>]` | Find untranslated text: JSX literals, literal `aria-label`/`title`/`placeholder`, raw `t('…')` keys, literal error and label texts, and duplicate values in `en.json`. Bundled scanner. |
 | `/dial-frontend:responsive-design [url]` | Mobile-first workflow for the `mobile:`/`desktop:` variants, plus a Playwright audit of the running app: horizontal overflow, touch targets under 44px, RTL, and console errors, with screenshots. |
 | `/dial-frontend:init [--embedded]` | Copy the DIAL rules into the project's `.claude/rules/dial-frontend/`. |
 
@@ -70,14 +72,14 @@ The rules live in [rules/](rules/). Several are adapted from ai-dial-chat's `.cl
 
 | Rule | Covers |
 | --- | --- |
-| [typescript.md](rules/typescript.md) | Types, async code, file and component naming, `onEvent`/`handleEvent`, boolean names, i18n keys |
-| [ui-kit.md](rules/ui-kit.md) | Kit discovery and Generation 2 components, tokens and typography, `mergeClasses`, canonical Tailwind v4 classes, icon stroke, kit upgrades |
-| [accessibility.md](rules/accessibility.md) | WCAG 2.2 AAA names, state, `inert`, `LiveRegion` announcements, focus, contrast, target size |
-| [responsive.md](rules/responsive.md) | Mobile-first `mobile:`/`desktop:` layout and its checks |
+| [typescript.md](rules/typescript.md) | Types, async code, prop passthrough, file and component naming, `onEvent`/`handleEvent`, boolean names, i18n keys and shared strings |
+| [ui-kit.md](rules/ui-kit.md) | Kit discovery and Generation 2 components, tokens and typography, `mergeClasses`, canonical Tailwind v4 classes, icon stroke and border widths, kit upgrades |
+| [accessibility.md](rules/accessibility.md) | WCAG 2.2 AAA names, state, `inert`, `Dropdown` overlay roles, `LiveRegion` announcements, focus, contrast, target size |
+| [responsive.md](rules/responsive.md) | Mobile-first `mobile:`/`desktop:` layout, the `phone:`/`tablet:`/`tablet-up:` variants for designs with distinct phone or tablet frames, breakpoints by iframe width in embedded apps, and the checks |
 | [rtl.md](rules/rtl.md) | Logical properties, icon mirroring, RTL locales |
-| [loading-skeleton.md](rules/loading-skeleton.md) | Kit skeletons, `useSkeletonTiming`, layout stability |
+| [loading-skeleton.md](rules/loading-skeleton.md) | Built-in `Grid` and `Dropdown` loading, kit skeletons, `useSkeletonTiming` and the loading → error → empty → content order, Suspense fallbacks, layout stability |
 | [search-results-highlight.md](rules/search-results-highlight.md) | The kit `Highlight` for search matches |
-| [tests.md](rules/tests.md) | Vitest and Testing Library conventions |
+| [tests.md](rules/tests.md) | Vitest and Testing Library: naming, query order, fake timers, kit mocks, live-region assertions |
 | [embedded-app.md](rules/embedded-app.md) | Apps rendered inside DIAL Chat's iframe (installed with `init --embedded`) |
 
 Claude Code plugins cannot ship path-scoped rules directly, so the plugin delivers them in two ways:
@@ -95,9 +97,9 @@ The [embedded profile](profiles/embedded.md) documents DIAL Chat's iframe contra
 
 - Quick App: `AppsEditorClient` with `readyToInteract`, `readyToSave`, `TRIGGER_SAVE`, validity, and dirty state.
 - Custom Viewer: `ChatVisualizerConnector`, with the namespace equal to the viewer title.
-- Visualizer: `ChatVisualizerConnector`.
+- Visualizer: `ChatVisualizerConnector`, with `onData` for a MIME-type visualizer in the attachment canvas or `onGroupedData` for an application visualizer inline in a message.
 
-The profile also covers host-origin configuration, `ALLOWED_IFRAME_ORIGINS`, `frame-ancestors`, and sign-in inside the iframe. The create-app templates include a tested `HostProvider` for the editor and viewer roles.
+The profile also covers host-origin configuration, `ALLOWED_IFRAME_ORIGINS`, `frame-ancestors`, and sign-in inside the iframe. The create-app templates include a `HostProvider` for each role (editor, viewer, visualizer), each with its tests.
 
 ## Develop the plugin
 
@@ -124,4 +126,4 @@ profiles/                         standalone and embedded guidance
 
 `plugin.json` sets `version`, so installed copies update only when the version changes. Bump it with every release.
 
-Before you change the create-app templates or the version pins, scaffold each profile (standalone, quick-app, viewer) into a scratch directory and run `npm run verify && npm run build`.
+Before you change the create-app templates or the version pins, scaffold each profile (standalone, quick-app, viewer, visualizer) into a scratch directory and run `npm run verify && npm run build`.
