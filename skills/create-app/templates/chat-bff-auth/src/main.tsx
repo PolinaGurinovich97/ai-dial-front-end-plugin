@@ -1,0 +1,33 @@
+import '@fontsource-variable/inter/wght.css';
+
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { I18nextProvider } from 'react-i18next';
+
+import { App } from './app/App';
+import { RequireAuth } from './auth/RequireAuth';
+import { UserProvider } from './auth/UserProvider';
+import { i18n, initializeI18n } from './i18n/config';
+
+import './styles/index.css';
+
+const mount = async (): Promise<void> => {
+  await initializeI18n();
+
+  const container = document.getElementById('root');
+  if (!container) throw new Error('Application root element is missing.');
+
+  createRoot(container).render(
+    <StrictMode>
+      <I18nextProvider i18n={i18n}>
+        <UserProvider>
+          <RequireAuth>
+            <App />
+          </RequireAuth>
+        </UserProvider>
+      </I18nextProvider>
+    </StrictMode>,
+  );
+};
+
+void mount();
