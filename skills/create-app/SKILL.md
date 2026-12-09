@@ -107,7 +107,7 @@ Both ways below produce the same thing: `src/theme/` with a bundled `dial-themes
   4. In `index.html`, add `<script src="/theme-init.js"></script>` to `<head>`, after the `<title>`.
   5. In `src/main.tsx`, wrap the content of `I18nextProvider` in `DialThemeProvider` (imported from `./theme/DialThemeProvider`); in an embedded app it goes around `HostProvider`.
 
-A viewer should also call `setMode(themeId)` from `useDialTheme()` when its `useHost().themeId` changes. A visualizer's URL carries no `?theme=`: it calls `setMode(layout.themeId)` from `useHost()`. Ids the theme data does not define fall back to the light theme.
+A viewer or visualizer also follows the theme id the host sends with its data. A visualizer's URL carries no `?theme=`, so this is the only way it gets the host theme. With either theme source, copy the role's `HostThemeSync.tsx` from `templates/embedded/roles/<role>/` to `src/host/HostThemeSync.tsx` and its `HostThemeSync.spec.tsx` to `src/host/tests/`, and render `<HostThemeSync />` inside `HostProvider`, before the app's content. It passes `useHost().themeId` (viewer) or `useHost().layout.themeId` (visualizer) to `useDialTheme().setMode`. Do not copy it when this step was skipped: it imports `src/theme/`. Ids the theme data does not define fall back to the light theme.
 
 ## 7. Verify
 
@@ -131,7 +131,7 @@ Report the directory, the profile and role, the installed versions of the kit, R
 - If step 6b was skipped because GitHub was unreachable: add the themes later through the setup skill.
 - Embedded apps:
   - Copy `.env.example` to `.env.local` and set `VITE_DIAL_HOST_ORIGIN`. Viewers and visualizers also set `VITE_DIAL_APP_NAME`, which must equal the viewer title or the visualizer registry entry's `title` exactly.
-  - Viewers and visualizers: pass the host's theme id from `useHost()` to `useDialTheme().setMode` (step 6b). A visualizer always does this from `useHost().layout.themeId`: its URL carries no `?theme=`.
+  - Viewers and visualizers, if step 6b was skipped: once themes are added, copy the role's `HostThemeSync` as step 6b describes. A visualizer gets the host theme only from `useHost().layout.themeId`: its URL carries no `?theme=`.
   - Implement the save handler (`registerSaveHandler`, which also runs for Preview with no General data) and the readiness, validity, and dirty reporting for a Quick App; call `reportApplicationUpdated` when the editor changes the application by itself.
   - The app's own sign-in is still to do: no token comes from the host.
   - Operator steps:
