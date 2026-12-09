@@ -30,7 +30,10 @@ The stack requires Node.js 22.13 or later on the 22 line, or 24 or later, and np
 
 From this skill's directory:
 
-1. Copy everything in `templates/base/` into the new directory, dotfiles included, and rename `gitignore` to `.gitignore` and `gitattributes` to `.gitattributes`.
+1. Copy everything in `templates/base/` into the new directory, dotfiles included, and rename `gitignore` to `.gitignore` and `gitattributes` to `.gitattributes`. The base carries the app frame of DIAL Chat:
+   - `src/app/RootErrorBoundary.tsx`: the kit `ErrorBoundary` around the whole app, so a render error shows a reload screen, not a blank page. It also renders the `#interactive-tooltip-portal` container the kit `InteractiveTooltip` needs; without it the tooltip panel renders nothing.
+   - `src/app/chunk-load-recovery.ts`: reloads the page once when a lazy chunk fails after a redeploy (`vite:preloadError`), with a 10-second guard against reload loops.
+   - `src/styles/preflight-v3.css`: restores two Tailwind 3 preflight rules (placeholder colour, `dialog` margin) that the unlayered Tailwind 4 preflight would otherwise force over the kit's. A copy of ai-dial-chat's `tools/tailwind/preflight-v3.css`.
 2. Embedded apps:
    - Copy `templates/embedded/` over the result. It adds `.env.example`, `src/vite-env.d.ts`, `src/host/host-config.ts` with its test, and replaces `src/main.tsx`, `src/i18n/en.json`, and `src/i18n/i18n-keys.ts`.
    - Copy the role's host bridge from `templates/embedded/roles/<role>/` (`editor` for `quick-app`, `viewer`, or `visualizer`): `HostProvider.tsx` to `src/host/HostProvider.tsx`, and its `HostProvider.spec.tsx` to `src/host/tests/HostProvider.spec.tsx`.
@@ -120,7 +123,7 @@ Both ways below produce the same thing: `src/theme/` with a bundled `dial-themes
   2. Copy `templates/theme/` over the result. It adds `src/theme/theme-config.ts`, `src/theme/DialThemeProvider.tsx` with its tests, and `public/theme-init.js`.
   3. Replace `__THEMES_REVISION__` in `src/theme/theme-config.ts` with the short sha.
   4. In `index.html`, add `<script src="/theme-init.js"></script>` to `<head>`, after the `<title>`.
-  5. In `src/main.tsx`, wrap the content of `I18nextProvider` in `DialThemeProvider` (imported from `./theme/DialThemeProvider`). In an embedded app it goes around `HostProvider`. In a standalone app with DIAL Chat BFF sign-in it goes around `UserProvider`, so the sign-in screen is themed too. Place dial-design's provider the same way.
+  5. In `src/main.tsx`, wrap the content of `I18nextProvider` in `DialThemeProvider` (imported from `./theme/DialThemeProvider`), so it goes around `RootErrorBoundary` and the crash screen is themed too. Inside the boundary, an embedded app's `HostProvider` and a standalone app's `UserProvider` then sit within the theme, so the sign-in screen is themed as well. Place dial-design's provider the same way.
 
 A viewer or visualizer also follows the theme id the host sends with its data. A visualizer's URL carries no `?theme=`, so this is the only way it gets the host theme. With either theme source, copy the role's `HostThemeSync.tsx` from `templates/embedded/roles/<role>/` to `src/host/HostThemeSync.tsx` and its `HostThemeSync.spec.tsx` to `src/host/tests/`, and render `<HostThemeSync />` inside `HostProvider`, before the app's content. With DIAL Chat BFF sign-in, put it before `UserProvider`, so the sign-in screen follows the host theme too. It passes `useHost().themeId` (viewer) or `useHost().layout.themeId` (visualizer) to `useDialTheme().setMode`. Do not copy it when this step was skipped: it imports `src/theme/`. Ids the theme data does not define fall back to the light theme.
 

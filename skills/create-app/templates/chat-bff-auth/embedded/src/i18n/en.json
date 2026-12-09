@@ -16,6 +16,11 @@
     "slow": "Signing in is taking longer than expected. Finish it in the sign-in window, or log in again.",
     "waiting": "Finish signing in in the window that opened."
   },
+  "error": {
+    "title": "Something went wrong",
+    "description": "The application hit an unexpected error. Reload the page to continue.",
+    "reload": "Reload"
+  },
   "home": {
     "description": "Built with the AI DIAL UI kit.",
     "greet": "Say hello",

@@ -13,6 +13,11 @@
     "signInDescription": "Sign in with:",
     "signInTitle": "Welcome to __APP_TITLE__"
   },
+  "error": {
+    "title": "Something went wrong",
+    "description": "The application hit an unexpected error. Reload the page to continue.",
+    "reload": "Reload"
+  },
   "home": {
     "description": "Built with the AI DIAL UI kit.",
     "greet": "Say hello",
