@@ -1,0 +1,21 @@
+{
+  "app": {
+    "name": "__APP_TITLE__"
+  },
+  "auth": {
+    "checkingSession": "Checking your session…",
+    "loadingProviders": "Loading sign-in options…",
+    "noProviders": "No sign-in options are configured. Contact your administrator.",
+    "providersError": "The sign-in options could not be loaded.",
+    "providersLabel": "Sign-in options",
+    "redirecting": "Redirecting to sign-in…",
+    "retry": "Try again",
+    "signInDescription": "Sign in with:",
+    "signInTitle": "Welcome to __APP_TITLE__"
+  },
+  "home": {
+    "description": "Built with the AI DIAL UI kit.",
+    "greet": "Say hello",
+    "greeting": "Hello from AI DIAL!"
+  }
+}
