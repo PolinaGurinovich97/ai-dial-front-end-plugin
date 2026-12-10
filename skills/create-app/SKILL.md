@@ -7,14 +7,14 @@ disable-model-invocation: true
 
 # Create a DIAL front-end application
 
-The result matches the stack of DIAL Models Garden and ai-dial-chat. All templates live in [templates/](templates/); copy them, do not retype them.
+The result matches the stack of ai-dial-chat. All templates live in [templates/](templates/); copy them, do not retype them.
 
 ## 1. Settle the inputs
 
 Take what `$ARGUMENTS` gives and ask only for what is missing:
 
 - **Directory name** (kebab-case). It must not exist, or must be empty. Never write into a non-empty directory.
-- **Display title**, for example "Model Garden". It is used as the page title and as the `app.name` translation.
+- **Display title**. It is used as the page title and as the `app.name` translation.
 - **Profile**: `standalone`, or embedded with a role: `quick-app` (application editor), `viewer` (Custom Viewer), or `visualizer`. Read the [embedded profile](../../profiles/embedded.md) role section for an embedded app before going on.
 - **Standalone only**: the BFF URL to proxy `/api` to, if the app has a backend-for-frontend. No BFF means no proxy.
 - **DIAL Chat BFF sign-in** (a standalone app with a BFF, or any embedded app): whether users sign in with the session of DIAL Chat's BFF (chat-api). If they do, the BFF is chat-api; a local one listens on `http://localhost:5000`.
