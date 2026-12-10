@@ -127,7 +127,40 @@ Both ways below produce the same thing: `src/theme/` with a bundled `dial-themes
 
 A viewer or visualizer also follows the theme id the host sends with its data. A visualizer's URL carries no `?theme=`, so this is the only way it gets the host theme. With either theme source, copy the role's `HostThemeSync.tsx` from `templates/embedded/roles/<role>/` to `src/host/HostThemeSync.tsx` and its `HostThemeSync.spec.tsx` to `src/host/tests/`, and render `<HostThemeSync />` inside `HostProvider`, before the app's content. With DIAL Chat BFF sign-in, put it before `UserProvider`, so the sign-in screen follows the host theme too. It passes `useHost().themeId` (viewer) or `useHost().layout.themeId` (visualizer) to `useDialTheme().setMode`. Do not copy it when this step was skipped: it imports `src/theme/`. Ids the theme data does not define fall back to the light theme.
 
-## 7. Verify
+## 7. Write the README and the deployment docs
+
+A new app ships with documentation that matches what was just scaffolded, not a placeholder. Follow the patterns below. Write both from the real result of steps 1 to 6b: the chosen profile and role, the actual scripts, the dependencies installed, and the variables the app reads. Never leave template text, `TODO`, or a variable that nothing reads.
+
+1. `README.md` in the app root, with a table of contents and these sections:
+   - Overview: what the app is and its profile (standalone, or the embedded role and how DIAL Chat loads it).
+   - Architecture: a short diagram or list of the browser, the app, and the BFF or DIAL Core it talks to, including the `/api` proxy and sign-in when they exist.
+   - Prerequisites: the Node.js and npm versions from step 2, and anything else needed to sign in locally (a DIAL Core, an identity provider client, chat-api).
+   - Quick start: install, configure (copy `.env.example` to `.env.local` for an embedded app, set `BFF_PROXY_TARGET` when the BFF is not local), start, and the URL to open, with the origin rules that apply (`localhost` against `127.0.0.1`).
+   - Project structure: the real `src/` folders.
+   - Technology stack, and the table of npm scripts from step 4.
+   - Documentation links, a Deployment summary that links to the deployment guide, Troubleshooting for the failures a user hits first (port in use, the BFF unreachable, login or CSRF rejection, a lost session, a host origin mismatch for an embedded app), and Contributing (run `npm run verify`).
+2. `docs/deployment.md`, with a table of contents and these sections. Skip a section only when the profile has no such thing, and say so in one line:
+   - Deployment model: what serves the static `dist/`, where `/api` goes, and which origin the browser sees. Nothing secret is a `VITE_*` build variable.
+   - Build and run: `npm ci`, `npm run build`, and how the output is served (a container, a static host, or the build layered onto the published chat-api image, which then serves the files and owns sign-in). If the app has no Dockerfile, say how it is to be served and do not invent one.
+   - Environment variables: one table per group, with name, example, required or optional, and what it does. Cover every variable the app, its Vite config, and its BFF use: `VITE_DIAL_HOST_ORIGIN` and `VITE_DIAL_APP_NAME` (embedded), `BFF_PROXY_TARGET` (development), and, for DIAL Chat BFF sign-in, the chat-api variables the operator must set (`AUTH_ADDITIONAL_CALLBACK_BASE_URLS`, `AUTH_COOKIE_SECURE`, `AUTH_SESSION_SECRET`, `AUTH_CALLBACK_BASE_URL`, `CORS_ORIGIN`, `DIAL_CORE_URL`, and the provider's client id and secret). Mark which are build-time and which are runtime, and which are secrets. Link to the chat-api README for the full list.
+   - Identity provider registration: the redirect URI `<app URL>/api/v1/auth/callback/<provider id>` and the post-logout URI.
+   - DIAL registration for an embedded app: the DIAL Core entry for the role (`dial:applicationTypeEditorUrl`, `viewer_url` or `dial:applicationTypeViewerUrl`, or `CUSTOM_VISUALIZERS` or `APPLICATION_VISUALIZERS`), `ALLOWED_IFRAME_ORIGINS`, `ALLOW_VISUALIZER_SEND_MESSAGES`, and the `Content-Security-Policy: frame-ancestors` header.
+   - Health check, if the deployment has one, and a production checklist of checkboxes that repeats the settings above.
+   - Local development against a local chat-api, with the cookie and origin rules, and Troubleshooting as a symptom and cause table.
+3. Every variable the docs name for the app itself is listed in `.env.example` with a placeholder and a comment. A standalone app with no variables of its own needs no `.env.example`. Every variable in `.env.example` and `vite.config.ts` appears in `docs/deployment.md`, and the reverse.
+4. Patterns to follow in both files:
+   - One public HTTPS origin serves the UI and `/api`. The browser never calls DIAL Core, the identity provider's token endpoint, or other backends directly.
+   - Build once, configure at runtime: no secret or deployment value is a build variable, so one image is promoted across environments.
+   - Group variables by how the operator treats them: required, set for this app (with the value to use), optional, and do not set (with the reason, such as `AUTH_COOKIE_SECURE=false` being local HTTP only). Say that the BFF validates its configuration at boot and fails fast, and which log line names the bad variable.
+   - Give each variable an example value, never a real secret, and show how to generate secrets (`openssl rand -hex 32`).
+   - State version dependencies explicitly: the minimum chat-api or kit version a feature needs, and how a deployed image is pinned (tag plus digest) so a rebuild is reproducible.
+   - Describe the whole path from commit to environment: build, image, registry, promotion, and the values the target environment selects. Say what is not automated.
+   - Troubleshooting entries name the symptom, the likely cause, and the fix, and link to the section that explains it.
+   - Docs link to the authoritative upstream reference (the chat-api README) for what they do not own, instead of copying it.
+   - Anything a feature needs from the operator is documented next to that feature and repeated once in the production checklist.
+5. Keep the docs current. Any later change that adds or removes a variable, a script, a route, a stack dependency, or a deployment requirement updates `README.md` and `docs/deployment.md` in the same change. Put that rule in the README's Contributing section.
+
+## 8. Verify
 
 Run, in order, and fix any failure before reporting:
 
@@ -136,12 +169,13 @@ Run, in order, and fix any failure before reporting:
 3. `npm run lint`
 4. `npm test`
 5. `npm run build`
+6. Check the docs against the app: every variable read by `vite.config.ts`, `src/`, and `.env.example` is in `docs/deployment.md`; every script in `package.json` is in the README; every relative link in both files resolves.
 
 If the directory is not already inside a git repository, run `git init` (no commit).
 
-## 8. Report and hand over
+## 9. Report and hand over
 
-Report the directory, the profile and role, the installed versions of the kit, React, Vite, Tailwind, and TypeScript, the revisions of the Tailwind theme and the theme data, which theme source step 6b used (dial-design's recipe or the plugin's templates), and the check results. Then give the next steps that apply:
+Report the directory, the profile and role, the installed versions of the kit, React, Vite, Tailwind, and TypeScript, the revisions of the Tailwind theme and the theme data, the README and deployment guide written in step 7, which theme source step 6b used (dial-design's recipe or the plugin's templates), and the check results. Then give the next steps that apply:
 
 - `npm start` runs the dev server on http://127.0.0.1:5173.
 - Restart Claude Code in the new directory and approve the `ai-dial-ui-kit` MCP server from `.mcp.json`, so build-ui and review can look up kit components.
