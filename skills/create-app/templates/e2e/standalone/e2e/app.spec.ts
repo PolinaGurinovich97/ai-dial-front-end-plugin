@@ -1,5 +1,11 @@
 import {
+  Direction,
+  expectAccessible,
+  expectFitsViewport,
+} from './support/checks';
+import {
   AUTH_ENDPOINT,
+  BFF_FAILURE_ERRORS,
   expect,
   features,
   Session,
@@ -9,8 +15,10 @@ import {
 } from './support/fixtures';
 import { APP_ORIGIN } from './support/servers';
 
-/* The narrowest phone width DIAL apps support. */
-const PHONE_VIEWPORT = { width: 360, height: 740 };
+/* Each project (desktop, mobile, webkit in playwright.config.ts) runs every test below. */
+
+/* A navigation the app should start at once; without a limit a broken app fails only at the test timeout. */
+const URL_TIMEOUT_MS = 10_000;
 
 test.describe('App', () => {
   test('starts without console errors', async ({ page }) => {
@@ -19,19 +27,30 @@ test.describe('App', () => {
     await expect(page.locator('#root > *').first()).toBeVisible();
   });
 
-  test('fits a 360px-wide screen without horizontal scrolling', async ({
-    page,
-  }) => {
-    await page.setViewportSize(PHONE_VIEWPORT);
+  for (const direction of [Direction.Ltr, Direction.Rtl]) {
+    test(`fits the viewport with large enough touch targets (${direction})`, async ({
+      page,
+    }) => {
+      await page.goto('/');
+      await expect(page.locator('#root > *').first()).toBeVisible();
+
+      await expectFitsViewport(page, direction);
+    });
+  }
+
+  test('has no axe violations', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('#root > *').first()).toBeVisible();
 
-    const overflow = await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth,
-    );
-    expect(overflow, 'pixels of horizontal overflow').toBeLessThanOrEqual(0);
+    await expectAccessible(page);
+  });
+
+  test('has no axe violations in the dark theme', async ({ page }) => {
+    test.skip(!features.themes, 'The app has no DIAL themes.');
+    await page.goto('/?theme=dark');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+    await expectAccessible(page);
   });
 });
 
@@ -99,7 +118,9 @@ test.describe('Sign-in — signed out, one provider', () => {
 
     await page.goto('/');
 
-    await page.waitForURL(`${AUTH_ENDPOINT.Login}${providerId}?**`);
+    await page.waitForURL(`${AUTH_ENDPOINT.Login}${providerId}?**`, {
+      timeout: URL_TIMEOUT_MS,
+    });
     expect(new URL(page.url()).searchParams.get('callbackUrl')).toBe(
       `${APP_ORIGIN}/`,
     );
@@ -109,15 +130,18 @@ test.describe('Sign-in — signed out, one provider', () => {
     page,
   }) => {
     let loginRequests = 0;
-    /* The provider returns to the app, but the BFF still has no session. */
+    /*
+     * The provider returns to the app, but the BFF still has no session. A
+     * page that navigates back stands in for the redirect: WebKit cannot
+     * fulfil a mocked 3xx.
+     */
     await page.route(`${AUTH_ENDPOINT.Login}**`, (route) => {
       loginRequests += 1;
-      const callbackUrl = new URL(route.request().url()).searchParams.get(
-        'callbackUrl',
-      );
+      const callbackUrl =
+        new URL(route.request().url()).searchParams.get('callbackUrl') ?? '/';
       return route.fulfill({
-        status: 302,
-        headers: { Location: callbackUrl ?? '/' },
+        contentType: 'text/html',
+        body: `<script>location.replace(${JSON.stringify(callbackUrl)})</script>`,
       });
     });
 
@@ -157,5 +181,127 @@ test.describe('Sign-in — signed out, several providers', () => {
       );
     }
     expect(page.url()).toBe(`${APP_ORIGIN}/`);
+  });
+});
+
+test.describe('Sign-in screen — accessibility and layout', () => {
+  test.skip(!features.bffSignIn, 'The app has no DIAL Chat BFF sign-in.');
+  test.use({
+    session: Session.SignedOut,
+    providers: { keycloak: 'Keycloak', 'azure-ad': 'Microsoft Entra ID' },
+  });
+
+  test('has no axe violations', async ({ page }) => {
+    await page.goto('/');
+    await expect(
+      page.getByRole('heading', { name: t('auth.signInTitle') }),
+    ).toBeVisible();
+
+    await expectAccessible(page);
+  });
+
+  for (const direction of [Direction.Ltr, Direction.Rtl]) {
+    test(`fits the viewport with large enough touch targets (${direction})`, async ({
+      page,
+    }) => {
+      await page.goto('/');
+      await expect(
+        page.getByRole('heading', { name: t('auth.signInTitle') }),
+      ).toBeVisible();
+
+      await expectFitsViewport(page, direction);
+    });
+  }
+});
+
+const { failedResponse, networkFailure, sessionNotLoaded, providersNotLoaded } =
+  BFF_FAILURE_ERRORS;
+
+test.describe('BFF failures', () => {
+  test.skip(!features.bffSignIn, 'The app has no DIAL Chat BFF sign-in.');
+
+  test('shows a busy state while the session check is slow, then the app', async ({
+    page,
+  }) => {
+    let releaseSession = (): void => undefined;
+    const sessionReleased = new Promise<void>((resolve) => {
+      releaseSession = resolve;
+    });
+    await page.route(AUTH_ENDPOINT.Me, async (route) => {
+      await sessionReleased;
+      await route.fallback();
+    });
+
+    await page.goto('/');
+
+    await expect(
+      page.getByRole('img', { name: t('auth.checkingSession') }),
+    ).toBeVisible();
+    releaseSession();
+    await expect(page.locator('#root > *').first()).toBeVisible();
+    await expect(
+      page.getByRole('img', { name: t('auth.checkingSession') }),
+    ).toBeHidden();
+  });
+
+  for (const failure of ['a server error', 'no answer'] as const) {
+    test(`offers sign-in when the session check gets ${failure}`, async ({
+      page,
+      consoleErrors,
+    }) => {
+      consoleErrors.ignore(sessionNotLoaded);
+      consoleErrors.ignore(failedResponse);
+      consoleErrors.ignore(networkFailure);
+      await page.route(AUTH_ENDPOINT.Me, (route) =>
+        failure === 'a server error'
+          ? route.fulfill({ status: 503, json: { message: 'Unavailable' } })
+          : route.abort('failed'),
+      );
+      /* Stay on the app: answer the automatic redirect to the only provider. */
+      await page.route(`${AUTH_ENDPOINT.Login}**`, (route) =>
+        route.fulfill({ contentType: 'text/html', body: 'Identity provider' }),
+      );
+
+      await page.goto('/');
+
+      /* A failed check counts as signed out: the user can still sign in. */
+      await page.waitForURL(`${AUTH_ENDPOINT.Login}**`, {
+        timeout: URL_TIMEOUT_MS,
+      });
+    });
+  }
+});
+
+test.describe('BFF failures — sign-in options', () => {
+  test.skip(!features.bffSignIn, 'The app has no DIAL Chat BFF sign-in.');
+  test.use({ session: Session.SignedOut });
+
+  test('says the sign-in options failed to load and loads them on retry', async ({
+    page,
+    consoleErrors,
+  }) => {
+    consoleErrors.ignore(providersNotLoaded);
+    consoleErrors.ignore(failedResponse);
+    let isFailing = true;
+    await page.route(AUTH_ENDPOINT.Providers, (route) =>
+      isFailing
+        ? route.fulfill({ status: 503, json: { message: 'Unavailable' } })
+        : route.fallback(),
+    );
+    await page.route(`${AUTH_ENDPOINT.Login}**`, (route) =>
+      route.fulfill({ contentType: 'text/html', body: 'Identity provider' }),
+    );
+
+    await page.goto('/');
+
+    await expect(page.getByText(t('auth.providersError'))).toBeVisible();
+    isFailing = false;
+    await page.getByRole('button', { name: t('auth.retry') }).click();
+
+    /* With one provider the retry goes on to it. */
+    const [providerId] = Object.keys(TEST_PROVIDERS);
+    await page.waitForURL(`${AUTH_ENDPOINT.Login}${providerId}?**`, {
+      timeout: URL_TIMEOUT_MS,
+    });
   });
 });

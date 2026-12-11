@@ -3,13 +3,21 @@
  * drivers for the fake DIAL Chat host and the untrusted page.
  */
 import type { AppsEditorHostMessage } from '@epam/ai-dial-visualizer-connector';
-import { expect, type FrameLocator, type Page } from '@playwright/test';
+import {
+  expect,
+  type Frame,
+  type FrameLocator,
+  type Page,
+} from '@playwright/test';
 
 import type { FakeHost, HostRole } from '../host/fake-host';
 import { test as base } from './fixtures';
 import { APP_NAME, UNTRUSTED_HOST_ORIGIN } from './host-servers';
 
 export * from './fixtures';
+
+/** The iframe the fake host renders the app in. */
+export const APP_FRAME = '#frame-root iframe';
 
 export interface OpenHostOptions {
   role: HostRole;
@@ -31,7 +39,15 @@ export class HostDriver {
 
   /** The app inside the host's iframe. */
   get app(): FrameLocator {
-    return this.page.frameLocator('#frame-root iframe');
+    return this.page.frameLocator(APP_FRAME);
+  }
+
+  /** The app's frame, for checks that run in its document. */
+  async appFrame(): Promise<Frame> {
+    const frame = await this.page.locator(APP_FRAME).elementHandle();
+    const content = await frame?.contentFrame();
+    if (!content) throw new Error('The host has no app frame.');
+    return content;
   }
 
   async open(options: OpenHostOptions): Promise<void> {
@@ -112,9 +128,12 @@ export class HostDriver {
   }
 }
 
-/** Chrome's error when the app posts to its configured host while embedded elsewhere. */
+/**
+ * The browser's error when the app posts to its configured host while
+ * embedded elsewhere, in Chromium and in WebKit wording.
+ */
 export const TARGET_ORIGIN_MISMATCH =
-  /does not match the recipient window's origin/;
+  /does not match the recipient window's origin|Unable to post message to .+ Recipient has origin/;
 
 /* Time for start-up announcements to land before counting, and for a reply to arrive. */
 const SETTLE_MS = 300;
@@ -190,9 +209,19 @@ export class UntrustedHost {
   }
 }
 
+/*
+ * The host's own console noise, not the app's: VisualizerConnector (DIAL
+ * Chat's code) puts `allow-presentation` in the sandbox of viewer and
+ * visualizer frames, and WebKit logs that it does not know the flag. Safari
+ * shows the same error in a real DIAL Chat; the flag is ignored, nothing
+ * breaks.
+ */
+const HOST_CONSOLE_NOISE = [/'allow-presentation' is an invalid sandbox flag/];
+
 interface HostFixtures {
   host: HostDriver;
   untrustedHost: UntrustedHost;
+  ignoreHostNoise: void;
 }
 
 export const test = base.extend<HostFixtures>({
@@ -203,4 +232,12 @@ export const test = base.extend<HostFixtures>({
   untrustedHost: async ({ page }, use) => {
     await use(new UntrustedHost(page));
   },
+
+  ignoreHostNoise: [
+    async ({ consoleErrors }, use) => {
+      HOST_CONSOLE_NOISE.forEach((pattern) => consoleErrors.ignore(pattern));
+      await use();
+    },
+    { auto: true },
+  ],
 });

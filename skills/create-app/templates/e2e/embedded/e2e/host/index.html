@@ -55,6 +55,18 @@
         font-family: ui-monospace, monospace;
         font-size: 12px;
       }
+      /* On a phone DIAL Chat gives the app the full width; the controls go below it. */
+      @media (max-width: 767px) {
+        body {
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: 100dvh auto;
+          height: auto;
+        }
+        aside {
+          border-inline-start: none;
+          border-block-start: 1px solid #ccc;
+        }
+      }
       #log {
         flex: 1;
         margin: 0;

@@ -5,6 +5,7 @@ import {
 
 import { I18nKey } from '../src/i18n/i18n-keys';
 import { HostRole } from './host/fake-host';
+import { describeEmbeddedApp } from './support/embedded-tests';
 import {
   expect,
   features,
@@ -129,4 +130,10 @@ test.describe('Quick App editor in DIAL Chat — signed out', () => {
       AppsEditorEvents.ReadyToSave,
     );
   });
+});
+
+describeEmbeddedApp({
+  role: HostRole.Editor,
+  openInTheme: (host, themeId) =>
+    host.open({ role: HostRole.Editor, theme: themeId }),
 });

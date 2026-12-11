@@ -4,6 +4,7 @@ import {
 } from '@epam/ai-dial-visualizer-connector';
 
 import { HostRole } from './host/fake-host';
+import { describeEmbeddedApp } from './support/embedded-tests';
 import {
   expect,
   features,
@@ -92,4 +93,10 @@ test.describe('Custom Viewer in DIAL Chat', () => {
       );
     }
   });
+});
+
+describeEmbeddedApp({
+  role: HostRole.Viewer,
+  openInTheme: (host, themeId) =>
+    host.open({ role: HostRole.Viewer, theme: themeId }),
 });

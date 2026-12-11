@@ -52,6 +52,7 @@ A step-by-step checklist for working with the plugin, from installation to a pul
 - [ ] `/dial-frontend:review`: all **Critical** and **Required** findings are fixed
 - [ ] `npm run verify && npm run build` pass
 - [ ] `npm run test:e2e` passes, and new user flows (and, in an embedded app, new host interactions) have a test in `e2e/`
+- [ ] New screens and states are checked with `expectAccessible` and `expectFitsViewport` (both themes, LTR and RTL)
 
 ## After a plugin update
 

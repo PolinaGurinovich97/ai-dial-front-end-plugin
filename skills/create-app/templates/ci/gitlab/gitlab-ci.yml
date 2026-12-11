@@ -20,7 +20,7 @@ verify:
     - npm ci --prefer-offline
     - npm run verify
     - npm run build
-    - npx playwright install --with-deps chromium
+    - npx playwright install --with-deps chromium webkit
     # CI=true (set by GitLab) gives one retry, an HTML report, and fresh servers.
     - npm run test:e2e
   artifacts:
