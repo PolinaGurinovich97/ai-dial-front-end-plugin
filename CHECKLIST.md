@@ -20,6 +20,7 @@ A step-by-step checklist for working with the plugin, from installation to a pul
 - [ ] Pick the type: `standalone`, `quick-app`, `viewer`, or `visualizer`
 - [ ] Run `/dial-frontend:create-app <name> <type>`
 - [ ] typecheck, lint, tests, and build pass (create-app runs them itself)
+- [ ] Embedded app: `npm run test:e2e` passes against the fake DIAL Chat host (create-app runs it once Chromium is installed)
 - [ ] `.mcp.json` registers `ai-dial-ui-kit`; restart Claude Code or run `/mcp`
 - [ ] Run `/dial-frontend:init` (add `--embedded` for apps inside DIAL Chat's iframe) and commit the rules
 
@@ -49,6 +50,7 @@ A step-by-step checklist for working with the plugin, from installation to a pul
 - [ ] `/dial-frontend:responsive-design <url>`: no horizontal overflow, touch targets of 44px or more, RTL is correct, no console errors
 - [ ] `/dial-frontend:review`: all **Critical** and **Required** findings are fixed
 - [ ] `npm run verify && npm run build` pass
+- [ ] Embedded app: `npm run test:e2e` passes, and new host interactions have a test in the role spec
 
 ## After a plugin update
 

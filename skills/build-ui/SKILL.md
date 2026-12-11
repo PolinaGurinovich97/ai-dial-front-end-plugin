@@ -55,7 +55,8 @@ Without dial-design, this skill does all of the steps itself: page structure com
 6. **Verify.** Run the project's typecheck, lint, and tests for the touched area, using the scripts in `package.json`. Then:
    - a. *With dial-design*: run its validator (`validate.mjs`, as its skill describes) and fix every error.
    - b. Run the [ui-kit-review](../ui-kit-review/SKILL.md) and [i18n-strings](../i18n-strings/SKILL.md) scanners on your changes and resolve the verified hits.
-   - c. For a visual change, run the [responsive audit](../responsive-design/SKILL.md#audit-a-running-app) against the running app: 360px and 1280px at least (plus 767 and 768 when you used `phone:` / `tablet:`), with `--rtl` when text direction matters, and again with `?theme=dark` when the app uses the DIAL theme recipe. Look at the screenshots and report what you checked.
+   - c. In an embedded app with an `e2e/` folder, when the change touches host communication (the bridge, a save handler, readiness, data the host sends), add the matching test to the role spec as the [embedded profile](../../profiles/embedded.md#testing) describes, and run `npm run test:e2e`.
+   - d. For a visual change, run the [responsive audit](../responsive-design/SKILL.md#audit-a-running-app) against the running app: 360px and 1280px at least (plus 767 and 768 when you used `phone:` / `tablet:`), with `--rtl` when text direction matters, and again with `?theme=dark` when the app uses the DIAL theme recipe. Look at the screenshots and report what you checked.
 
    A failed check stays visible in the report; fix it within scope rather than suppressing it.
 

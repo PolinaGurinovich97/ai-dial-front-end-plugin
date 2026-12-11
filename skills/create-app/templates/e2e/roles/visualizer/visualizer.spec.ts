@@ -1,0 +1,127 @@
+import {
+  VisualizerConnectorEvents,
+  VisualizerConnectorRequests,
+} from '@epam/ai-dial-visualizer-connector';
+
+import { HostRole } from './host/fake-host';
+import {
+  expect,
+  features,
+  TARGET_ORIGIN_MISMATCH,
+  test,
+} from './support/fixtures';
+import { APP_NAME, APP_ORIGIN } from './support/servers';
+
+/*
+ * Sample host data. Replace `visualizerData` and the attachment with a real
+ * attachment of the MIME type this visualizer renders, and assert what it
+ * shows. Remove the describe block of the registration the visualizer does
+ * not use, as its HostProvider does.
+ */
+const MIME_TYPE = 'application/json';
+const layout = (themeId = 'light') => ({ width: 640, height: 360, themeId });
+
+const attachmentData = (themeId?: string) => ({
+  mimeType: MIME_TYPE,
+  visualizerData: { layout: layout(themeId) },
+});
+
+const groupedData = (themeId?: string) => ({
+  attachments: [
+    {
+      mimeType: MIME_TYPE,
+      url: `${APP_ORIGIN}/e2e-attachment.json`,
+      visualizerData: {},
+    },
+  ],
+  layout: layout(themeId),
+});
+
+test.describe('Visualizer in DIAL Chat', () => {
+  test('completes the handshake DIAL Chat waits for', async ({ host }) => {
+    await host.open({ role: HostRole.Visualizer });
+
+    await host.expectReceived(VisualizerConnectorEvents.Ready);
+    await host.expectReceived(VisualizerConnectorEvents.ReadyToInteract);
+    await expect(host.app.locator('#root > *').first()).toBeVisible();
+  });
+
+  test('neither talks to nor obeys a page on another origin', async ({
+    untrustedHost,
+    consoleErrors,
+  }) => {
+    consoleErrors.ignore(TARGET_ORIGIN_MISMATCH);
+    await untrustedHost.open();
+    await expect(untrustedHost.app.locator('#root > *').first()).toBeVisible();
+
+    await untrustedHost.send({
+      type: `${APP_NAME}/${VisualizerConnectorRequests.SendVisualizeData}`,
+      requestId: 'untrusted-1',
+      payload: attachmentData('dark'),
+    });
+
+    await untrustedHost.expectNothingReceived();
+  });
+});
+
+test.describe('Visualizer registered by MIME type', () => {
+  test('acknowledges the attachment DIAL Chat sends', async ({ host }) => {
+    await host.open({ role: HostRole.Visualizer });
+
+    await host.sendData(attachmentData());
+
+    expect(await host.requests()).toEqual([
+      {
+        type: VisualizerConnectorRequests.SendVisualizeData,
+        acknowledged: true,
+      },
+    ]);
+  });
+
+  test('follows the theme id in the layout', async ({ host }) => {
+    test.skip(
+      !features.hostThemeSync,
+      'The app does not sync the theme from host data.',
+    );
+    await host.open({ role: HostRole.Visualizer });
+
+    await host.sendData(attachmentData('dark'));
+
+    await expect(host.app.locator('html')).toHaveAttribute(
+      'data-theme',
+      'dark',
+    );
+  });
+});
+
+test.describe('Visualizer registered per application', () => {
+  test('acknowledges the grouped attachments DIAL Chat sends', async ({
+    host,
+  }) => {
+    await host.open({ role: HostRole.Visualizer });
+
+    await host.sendGroupedData(groupedData());
+
+    expect(await host.requests()).toEqual([
+      {
+        type: VisualizerConnectorRequests.SendGroupedVisualizeData,
+        acknowledged: true,
+      },
+    ]);
+  });
+
+  test('follows the theme id in the layout', async ({ host }) => {
+    test.skip(
+      !features.hostThemeSync,
+      'The app does not sync the theme from host data.',
+    );
+    await host.open({ role: HostRole.Visualizer });
+
+    await host.sendGroupedData(groupedData('dark'));
+
+    await expect(host.app.locator('html')).toHaveAttribute(
+      'data-theme',
+      'dark',
+    );
+  });
+});

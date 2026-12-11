@@ -39,6 +39,12 @@ From this skill's directory:
    - Copy the role's host bridge from `templates/embedded/roles/<role>/` (`editor` for `quick-app`, `viewer`, or `visualizer`): `HostProvider.tsx` to `src/host/HostProvider.tsx`, and its `HostProvider.spec.tsx` to `src/host/tests/HostProvider.spec.tsx`.
    - The visualizer bridge handles both registrations: `onData` for a visualizer registered by MIME type and `onGroupedData` for one registered per application. Remove the one the visualizer does not use, with its test.
    - Do not copy the `roles/` folder itself into the app.
+   - Copy `templates/e2e/` over the result, without its `roles/` folder, then copy the role's spec from `templates/e2e/roles/<role>/` into `e2e/` (`editor.spec.ts` for `quick-app`, `viewer.spec.ts`, or `visualizer.spec.ts`). This adds the end-to-end harness:
+     - `e2e/host/`: a fake DIAL Chat host page. It embeds the production build in an iframe as DIAL Chat does and talks to it through the host half of `@epam/ai-dial-visualizer-connector` (`AppsEditorHost`, `VisualizerConnector`), the code DIAL Chat runs. `untrusted.html` embeds the app on an origin it must not trust.
+     - `e2e/support/`: the server origins and the Playwright fixtures: a driver for the host page, a mock of the BFF session endpoints, and a guard that fails a test on any console error in the host or the app.
+     - `playwright.config.ts`: builds the app with `VITE_DIAL_HOST_ORIGIN` set to the fake host and `VITE_DIAL_APP_NAME` to the test name, and serves both.
+     - The spec checks the protocol whatever the app renders: the handshake, an answer to every save (editor) or acknowledged data (viewer, visualizer), messages DIAL Chat's parser accepts, the theme, the signed-out report, and that a page on another origin neither hears from the app nor controls it. Tests for a part the app lacks (themes, the host theme sync, BFF sign-in) skip themselves.
+     - A visualizer: remove the spec's `describe` block for the registration it does not use, as with its bridge.
 3. DIAL Chat BFF sign-in:
    - Copy `templates/chat-bff-auth/common/` over the result. Then copy `templates/chat-bff-auth/standalone/` for a standalone app, or `templates/chat-bff-auth/embedded/` for an embedded app, without its `roles/` folder.
    - Together they add `src/auth/` with its tests and replace `src/main.tsx`, `src/i18n/en.json`, and `src/i18n/i18n-keys.ts`. The embedded overlay also adds `public/auth-complete.html` and `public/auth-complete.js`.
@@ -75,6 +81,8 @@ Create it with `npm init -y`, then set:
   }
   ```
 
+- Embedded apps also get `"test:e2e": "playwright test"`. It stays out of `verify`, which must run without a browser.
+
 ## 5. Install dependencies
 
 Install the current releases with exact versions, so the lockfile and `package.json` agree:
@@ -90,7 +98,7 @@ npm install --save-exact --save-dev typescript@~6.0 vite @vitejs/plugin-react ta
 
 - One major is pinned on purpose, as of December 2026: `typescript-eslint` 8 supports TypeScript below 6.1, and TypeScript 7 (the native compiler) is not supported. Before installing, check `npm view typescript-eslint peerDependencies`, and drop the pin once it supports TypeScript 7.
 - Accessibility rules come from `eslint-plugin-jsx-a11y-x`, the eslint-community fork of `eslint-plugin-jsx-a11y`: the original accepts ESLint only up to 9, which is no longer supported. The fork's recommended rules match the original's under the `jsx-a11y-x/` prefix, so a disable comment names `jsx-a11y-x/<rule>`.
-- Embedded apps also install `@epam/ai-dial-visualizer-connector`.
+- Embedded apps also install `@epam/ai-dial-visualizer-connector`, and `@playwright/test` as a dev dependency, then the browser with `npx playwright install chromium`. If the browser download fails, go on and list it in the next steps.
 - Add `react-router` only if the user asked for several routes.
 - If npm reports a peer conflict, resolve it by choosing compatible versions, usually the React range the kit declares. Never use `--force` or `--legacy-peer-deps` to hide it. Report the versions you chose.
 
@@ -138,7 +146,7 @@ A new app ships with documentation that matches what was just scaffolded, not a 
    - Quick start: install, configure (copy `.env.example` to `.env.local` for an embedded app, set `BFF_PROXY_TARGET` when the BFF is not local), start, and the URL to open, with the origin rules that apply (`localhost` against `127.0.0.1`).
    - Project structure: the real `src/` folders.
    - Technology stack, and the table of npm scripts from step 4.
-   - Documentation links, a Deployment summary that links to the deployment guide, Troubleshooting for the failures a user hits first (port in use, the BFF unreachable, login or CSRF rejection, a lost session, a host origin mismatch for an embedded app), and Contributing (run `npm run verify`).
+   - Documentation links, a Deployment summary that links to the deployment guide, Troubleshooting for the failures a user hits first (port in use, the BFF unreachable, login or CSRF rejection, a lost session, a host origin mismatch for an embedded app), and Contributing (run `npm run verify`; an embedded app also runs `npm run test:e2e`, and says what the fake DIAL Chat host in `e2e/host/` covers and what still needs a real DIAL Chat).
 2. `docs/deployment.md`, with a table of contents and these sections. Skip a section only when the profile has no such thing, and say so in one line:
    - Deployment model: what serves the static `dist/`, where `/api` goes, and which origin the browser sees. Nothing secret is a `VITE_*` build variable.
    - Build and run: `npm ci`, `npm run build`, and how the output is served (a container, a static host, or the build layered onto the published chat-api image, which then serves the files and owns sign-in). If the app has no Dockerfile, say how it is to be served and do not invent one.
@@ -169,7 +177,8 @@ Run, in order, and fix any failure before reporting:
 3. `npm run lint`
 4. `npm test`
 5. `npm run build`
-6. Check the docs against the app: every variable read by `vite.config.ts`, `src/`, and `.env.example` is in `docs/deployment.md`; every script in `package.json` is in the README; every relative link in both files resolves.
+6. Embedded apps: `npm run test:e2e`. Every test passes or skips with a stated reason. If the browser could not be installed, report that instead of the result.
+7. Check the docs against the app: every variable read by `vite.config.ts`, `src/`, and `.env.example` is in `docs/deployment.md`; every script in `package.json` is in the README; every relative link in both files resolves.
 
 If the directory is not already inside a git repository, run `git init` (no commit).
 
@@ -178,6 +187,7 @@ If the directory is not already inside a git repository, run `git init` (no comm
 Report the directory, the profile and role, the installed versions of the kit, React, Vite, Tailwind, and TypeScript, the revisions of the Tailwind theme and the theme data, the README and deployment guide written in step 7, which theme source step 6b used (dial-design's recipe or the plugin's templates), and the check results. Then give the next steps that apply:
 
 - `npm start` runs the dev server on http://127.0.0.1:5173.
+- Embedded apps: `npm run test:e2e` runs the app inside the fake DIAL Chat host; `npx playwright test --ui` shows the host and its message log while the tests run. Add a test to the role spec for each host interaction the app adds (a save handler, `ReadyToSave` after the model loads, the data a visualizer renders). It does not replace a check inside a real DIAL Chat before release: CSP, `ALLOWED_IFRAME_ORIGINS`, and sign-in through the identity provider are not covered.
 - Restart Claude Code in the new directory and approve the `ai-dial-ui-kit` MCP server from `.mcp.json`, so build-ui and review can look up kit components.
 - Run `/dial-frontend:init` in the new project to install the DIAL rules into `.claude/rules/`.
 - If step 6b was skipped because GitHub was unreachable: add the themes later through the setup skill.

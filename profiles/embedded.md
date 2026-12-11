@@ -90,4 +90,12 @@ An app on the same site as DIAL Chat can sign in with the session of DIAL Chat's
 
 ## Testing
 
-Mock the connector at the module boundary. Test the lifecycle sequence (ready-to-interact, then ready-to-save only after the model loads), `TRIGGER_SAVE` success and failure, validity and dirty reporting, signed-out handling, and theme/locale application from host data. Before release, verify the app inside a real DIAL Chat environment: frame loads without CSP errors, the handshake completes, sign-in works in the iframe, and theme changes apply.
+Unit tests mock the connector at the module boundary. Test the lifecycle sequence (ready-to-interact, then ready-to-save only after the model loads), `TRIGGER_SAVE` success and failure, validity and dirty reporting, signed-out handling, and theme/locale application from host data.
+
+End-to-end tests run the production build inside a fake DIAL Chat host (`e2e/host/` from create-app's `templates/e2e/`; `npm run test:e2e`). The host uses the connector's own host classes, `AppsEditorHost` and `VisualizerConnector`, on a separate origin, so the real postMessage, origin, and sandbox rules apply. Drive it through the `host` fixture (`open`, `expectReceived`, `triggerSave`, `sendData`, `sendGroupedData`); the `session` option switches the mocked BFF session to signed out. Add a test to the role spec for each host interaction the app adds:
+
+- Editor: `readyToSave` arrives only after the model loads; a valid save answers `SAVE_SUCCESS` with the right `hasChanges`, a refused one `SAVE_ERROR`; `VALIDITY_STATE` and `DIRTY_STATE` follow the form; `rejected()` stays empty.
+- Viewer: the conversation events carry the id of the conversation the viewer created or changed.
+- Visualizer: a real attachment fixture of the MIME type renders, and grouped attachments render in order.
+
+Neither layer replaces a check inside a real DIAL Chat before release: the frame loads without CSP errors, the app's origin is in `ALLOWED_IFRAME_ORIGINS`, the handshake completes, sign-in works in the iframe through the identity provider, and theme changes apply.

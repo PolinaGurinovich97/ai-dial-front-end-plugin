@@ -1,0 +1,236 @@
+/*
+ * A fake DIAL Chat host for end-to-end tests. It embeds the app the way DIAL
+ * Chat does and talks to it through the host half of
+ * @epam/ai-dial-visualizer-connector (AppsEditorHost, VisualizerConnector),
+ * the same code DIAL Chat runs, so a protocol mistake fails here and not only
+ * inside a real deployment.
+ *
+ * Tests drive it through `window.dialHost` (see fake-host.ts).
+ */
+import {
+  AppsEditorHost,
+  type AppsEditorHostMessage,
+  AppsEditorMessages,
+  parseAppsEditorClientMessage,
+  VisualizerConnector,
+  VisualizerConnectorRequests,
+} from '@epam/ai-dial-visualizer-connector';
+
+import { APP_ORIGIN } from '../support/servers';
+import {
+  type FakeHost,
+  HostPageParam,
+  HostRole,
+  type ReceivedMessage,
+  type RequestOutcome,
+} from './fake-host';
+
+const RESPONSE_SUFFIX = '/RESPONSE';
+/* DIAL Chat waits this long for a visualizer to answer a request. */
+const REQUEST_TIMEOUT_MS = 10_000;
+
+const params = new URLSearchParams(window.location.search);
+const read = (name: HostPageParam): string | undefined =>
+  params.get(name) ?? undefined;
+
+const role = (read(HostPageParam.Role) ?? HostRole.Editor) as HostRole;
+const name = read(HostPageParam.Name) ?? '';
+const themeId = read(HostPageParam.Theme) ?? 'light';
+const locale = read(HostPageParam.Locale) ?? 'en';
+const dir = read(HostPageParam.Dir) ?? 'ltr';
+
+const frameRoot = document.getElementById('frame-root') as HTMLElement;
+const logList = document.getElementById('log') as HTMLOListElement;
+
+const log = (line: string): void => {
+  const item = document.createElement('li');
+  item.textContent = line;
+  logList.append(item);
+};
+
+const received: ReceivedMessage[] = [];
+const rejected: unknown[] = [];
+const requests: RequestOutcome[] = [];
+
+const receive = (message: ReceivedMessage): void => {
+  received.push(message);
+  log(`← ${message.type}`);
+};
+
+/* The query DIAL Chat appends for each role; a parameter the test leaves out is not sent. */
+const buildAppUrl = (names: HostPageParam[]): string => {
+  const url = new URL('/', APP_ORIGIN);
+  for (const param of names) {
+    const value = read(param);
+    if (value !== undefined) url.searchParams.set(param, value);
+  }
+  return url.toString();
+};
+
+const notAvailable = (what: string) => (): never => {
+  throw new Error(`${what} is not available for the ${role} role.`);
+};
+
+/* ------------------------------------------------------------------ editor */
+
+const startEditor = (): FakeHost => {
+  const url = new URL(
+    buildAppUrl([
+      HostPageParam.ApplicationId,
+      HostPageParam.AuthProvider,
+      HostPageParam.ApplicationCredentials,
+      HostPageParam.ExternalServiceLogin,
+    ]),
+  );
+  if (name) url.searchParams.set('applicationName', name);
+  url.searchParams.set('theme', themeId);
+
+  /* DIAL Chat's editor iframe has no sandbox. */
+  const iframe = document.createElement('iframe');
+  iframe.title = 'Application editor';
+  iframe.setAttribute('allow', 'local-network-access=*');
+  frameRoot.append(iframe);
+  const target = iframe.contentWindow as Window;
+
+  const host = new AppsEditorHost({
+    targetWindow: target,
+    targetOrigin: APP_ORIGIN,
+    applicationName: name,
+    onMessage: (message) =>
+      receive({
+        type: message.type,
+        payload: 'payload' in message ? message.payload : undefined,
+        raw: message,
+      }),
+  });
+
+  /* AppsEditorHost drops what it cannot parse; record it, so a test can fail on it. */
+  window.addEventListener('message', (event) => {
+    if (event.source !== target || event.origin !== APP_ORIGIN) return;
+    if (!parseAppsEditorClientMessage(event.data, name)) {
+      rejected.push(event.data);
+      log(`✗ rejected ${JSON.stringify(event.data)}`);
+    }
+  });
+
+  iframe.src = url.toString();
+
+  const send = (message: AppsEditorHostMessage): void => {
+    log(`→ ${message.type}`);
+    host.send(message);
+  };
+
+  return {
+    role,
+    received,
+    rejected,
+    requests,
+    triggerSave: (general) =>
+      send(
+        general === undefined
+          ? { type: AppsEditorMessages.TriggerSave }
+          : { type: AppsEditorMessages.TriggerSave, general },
+      ),
+    sendEditorMessage: send,
+    sendData: notAvailable('sendData'),
+    sendGroupedData: notAvailable('sendGroupedData'),
+  };
+};
+
+/* ------------------------------------------------- viewer and visualizer */
+
+const startVisualizer = (): FakeHost => {
+  const appUrl =
+    role === HostRole.Viewer
+      ? (() => {
+          const url = new URL(
+            buildAppUrl([
+              HostPageParam.ApplicationId,
+              HostPageParam.ConversationId,
+              HostPageParam.AuthProvider,
+            ]),
+          );
+          url.searchParams.set('theme', themeId);
+          return url.toString();
+        })()
+      : /* A visualizer's URL carries no query. */
+        new URL('/', APP_ORIGIN).toString();
+
+  /* VisualizerConnector mounts the iframe with DIAL Chat's sandbox and allow list. */
+  const connector = new VisualizerConnector(frameRoot, {
+    domain: appUrl,
+    visualizerName: name,
+    requestTimeout: REQUEST_TIMEOUT_MS,
+  });
+  const iframe = frameRoot.querySelector('iframe') as HTMLIFrameElement;
+  iframe.title = role === HostRole.Viewer ? 'Custom viewer' : 'Visualizer';
+
+  /* VisualizerConnector hides READY and READY_TO_INTERACT from subscribers; record every unsolicited message. */
+  const prefix = `${name}/`;
+  window.addEventListener('message', (event) => {
+    if (event.source !== iframe.contentWindow) return;
+    const type: unknown = event.data?.type;
+    if (
+      typeof type !== 'string' ||
+      !type.startsWith(prefix) ||
+      type.endsWith(RESPONSE_SUFFIX)
+    ) {
+      return;
+    }
+    receive({
+      type: type.slice(prefix.length),
+      payload: event.data.payload,
+      raw: event.data,
+    });
+  });
+
+  const request = async (
+    type: VisualizerConnectorRequests,
+    payload: unknown,
+  ): Promise<void> => {
+    const outcome: RequestOutcome = { type, acknowledged: false };
+    requests.push(outcome);
+    log(`→ ${type}`);
+    try {
+      await connector.send(type, payload);
+      outcome.acknowledged = true;
+      log(`← ${type}${RESPONSE_SUFFIX}`);
+    } catch (error) {
+      outcome.error = String(error);
+      log(`✗ ${type}: ${outcome.error}`);
+      throw error;
+    }
+  };
+
+  /* After the handshake DIAL Chat sends a viewer its context: no attachment, only the layout. */
+  if (
+    role === HostRole.Viewer &&
+    read(HostPageParam.AutoSendData) !== 'false'
+  ) {
+    const conversationId = read(HostPageParam.ConversationId);
+    void request(VisualizerConnectorRequests.SendVisualizeData, {
+      mimeType: 'application/json',
+      visualizerData: {
+        isPreview: false,
+        ...(conversationId ? { conversationId } : {}),
+        layout: { width: 0, height: 0, themeId, currentLocale: locale, dir },
+      },
+    }).catch(() => undefined);
+  }
+
+  return {
+    role,
+    received,
+    rejected,
+    requests,
+    triggerSave: notAvailable('triggerSave'),
+    sendEditorMessage: notAvailable('sendEditorMessage'),
+    sendData: (payload) =>
+      request(VisualizerConnectorRequests.SendVisualizeData, payload),
+    sendGroupedData: (payload) =>
+      request(VisualizerConnectorRequests.SendGroupedVisualizeData, payload),
+  };
+};
+
+window.dialHost = role === HostRole.Editor ? startEditor() : startVisualizer();
+log(`host: ${role} "${name}", theme ${themeId}`);

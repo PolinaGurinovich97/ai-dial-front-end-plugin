@@ -62,7 +62,7 @@ Where the two plugins disagree, dial-frontend's engineering rules apply:
 
 | Command | Purpose |
 | --- | --- |
-| `/dial-frontend:create-app <name> [standalone \| quick-app \| viewer \| visualizer]` | Scaffold a new app from tested templates, install pinned dependencies, fetch the DIAL Tailwind theme, add light, dark, and system themes, optionally sign users in with the DIAL Chat BFF session, and verify typecheck, lint, tests, and build. |
+| `/dial-frontend:create-app <name> [standalone \| quick-app \| viewer \| visualizer]` | Scaffold a new app from tested templates, install pinned dependencies, fetch the DIAL Tailwind theme, add light, dark, and system themes, optionally sign users in with the DIAL Chat BFF session, and verify typecheck, lint, tests, and build. An embedded app also gets end-to-end tests that run it inside a fake DIAL Chat host built on the connector's own host classes. |
 | `/dial-frontend:build-ui <what to build or a Figma link>` | Build screens and components from Generation 2 kit components, verified through the UI-kit MCP server, with i18n, accessibility, RTL, and mobile/desktop layouts. |
 | `/dial-frontend:review [PR \| base ref] [--pipeline]` | Read-only review across correctness, readability, architecture, security, and performance, plus DIAL gates: UI kit, i18n, accessibility, responsive parity, iframe integration, and docs. `--pipeline` produces JSON for CI. |
 | `/dial-frontend:setup <what to set up>` | Run upgrades and setup in an existing app: kit upgrades, MCP registration, Tailwind and theme, i18n, and migration to the host connector. |
@@ -127,7 +127,7 @@ Layout:
 .claude-plugin/marketplace.json   single-plugin marketplace, source "./"
 skills/<name>/SKILL.md            create-app, build-ui, review, setup, init, conventions,
                                   figma, ui-kit-review, i18n-strings, responsive-design
-skills/create-app/templates/      base app plus embedded overlay, role bridges, the theme fallback, and DIAL Chat BFF sign-in
+skills/create-app/templates/      base app plus embedded overlay, role bridges, the theme fallback, DIAL Chat BFF sign-in, and the e2e fake host
 skills/*/scan*.mjs, audit.mjs     bundled scanners and the responsive audit (Node, no dependencies;
                                   the audit uses the project's Playwright)
 rules/                            canonical rules, read by skills and copied by init
