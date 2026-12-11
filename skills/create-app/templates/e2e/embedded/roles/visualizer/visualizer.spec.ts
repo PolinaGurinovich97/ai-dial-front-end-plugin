@@ -9,8 +9,9 @@ import {
   features,
   TARGET_ORIGIN_MISMATCH,
   test,
-} from './support/fixtures';
-import { APP_NAME, APP_ORIGIN } from './support/servers';
+} from './support/host-fixtures';
+import { APP_NAME } from './support/host-servers';
+import { APP_ORIGIN } from './support/servers';
 
 /*
  * Sample host data. Replace `visualizerData` and the attachment with a real

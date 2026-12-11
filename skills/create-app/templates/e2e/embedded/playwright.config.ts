@@ -1,12 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-import {
-  APP_NAME,
-  APP_ORIGIN,
-  APP_PORT,
-  HOST_ORIGIN,
-  HOST_PORT,
-} from './e2e/support/servers';
+import { APP_NAME, HOST_ORIGIN, HOST_PORT } from './e2e/support/host-servers';
+import { APP_ORIGIN, APP_PORT } from './e2e/support/servers';
 
 const isCI = Boolean(process.env.CI);
 

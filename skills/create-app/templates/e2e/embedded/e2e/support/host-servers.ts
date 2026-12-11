@@ -1,13 +1,9 @@
 /*
- * Where the end-to-end servers listen. The app and the fake DIAL Chat host run
- * on different origins, as in production, so the browser enforces the same
- * cross-origin rules on the iframe and on postMessage.
+ * Where the fake DIAL Chat host listens. The app (e2e/support/servers.ts) and
+ * the host run on different origins, as in production, so the browser
+ * enforces the same cross-origin rules on the iframe and on postMessage.
  */
-
-export const APP_PORT = 5183;
 export const HOST_PORT = 5184;
-
-export const APP_ORIGIN = `http://127.0.0.1:${APP_PORT}`;
 export const HOST_ORIGIN = `http://127.0.0.1:${HOST_PORT}`;
 
 /**

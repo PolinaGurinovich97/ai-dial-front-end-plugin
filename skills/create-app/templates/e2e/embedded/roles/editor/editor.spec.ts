@@ -12,8 +12,8 @@ import {
   t,
   TARGET_ORIGIN_MISMATCH,
   test,
-} from './support/fixtures';
-import { APP_NAME } from './support/servers';
+} from './support/host-fixtures';
+import { APP_NAME } from './support/host-servers';
 
 /* DIAL Chat warns that the editor is unresponsive when nothing arrives within this time. */
 const HOST_UNRESPONSIVE_MS = 15_000;

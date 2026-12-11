@@ -9,8 +9,8 @@ import {
   features,
   TARGET_ORIGIN_MISMATCH,
   test,
-} from './support/fixtures';
-import { APP_NAME } from './support/servers';
+} from './support/host-fixtures';
+import { APP_NAME } from './support/host-servers';
 
 /* What DIAL Chat sends a Custom Viewer after the handshake and on a language change. */
 const viewerData = (layout: Record<string, unknown>) => ({

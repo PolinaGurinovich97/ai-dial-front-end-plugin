@@ -1,49 +1,15 @@
-import { existsSync, readFileSync } from 'node:fs';
-
+/*
+ * Fixtures for embedded apps: the common ones (e2e/support/fixtures.ts) plus
+ * drivers for the fake DIAL Chat host and the untrusted page.
+ */
 import type { AppsEditorHostMessage } from '@epam/ai-dial-visualizer-connector';
-import {
-  test as base,
-  expect,
-  type FrameLocator,
-  type Page,
-} from '@playwright/test';
+import { expect, type FrameLocator, type Page } from '@playwright/test';
 
 import type { FakeHost, HostRole } from '../host/fake-host';
-import { APP_NAME, APP_ORIGIN, UNTRUSTED_HOST_ORIGIN } from './servers';
+import { test as base } from './fixtures';
+import { APP_NAME, UNTRUSTED_HOST_ORIGIN } from './host-servers';
 
-const projectFile = (path: string): URL =>
-  new URL(`../../${path}`, import.meta.url);
-
-/** Which optional parts create-app added; tests for a missing part are skipped. */
-export const features = {
-  /** DIAL light and dark themes (src/theme). */
-  themes: existsSync(projectFile('src/theme/DialThemeProvider.tsx')),
-  /** The viewer or visualizer follows the theme id in the host's data. */
-  hostThemeSync: existsSync(projectFile('src/host/HostThemeSync.tsx')),
-  /** Sign-in with the session of DIAL Chat's BFF (src/auth). */
-  bffSignIn: existsSync(projectFile('src/auth/RequireAuth.tsx')),
-};
-
-const messages: unknown = JSON.parse(
-  readFileSync(projectFile('src/i18n/en.json'), 'utf8'),
-);
-
-/** The English text of an i18n key, such as `t(I18nKey.HostMisconfiguredTitle)`. */
-export const t = (key: string): string => {
-  const value = key
-    .split('.')
-    .reduce<unknown>(
-      (node, part) =>
-        typeof node === 'object' && node !== null
-          ? (node as Record<string, unknown>)[part]
-          : undefined,
-      messages,
-    );
-  if (typeof value !== 'string') {
-    throw new Error(`No English text for i18n key "${key}".`);
-  }
-  return value;
-};
+export * from './fixtures';
 
 export interface OpenHostOptions {
   role: HostRole;
@@ -187,54 +153,12 @@ export class UntrustedHost {
   }
 }
 
-/** The DIAL Chat BFF session the mocked `/api/v1/auth/*` endpoints report. */
-export enum Session {
-  SignedIn = 'signedIn',
-  SignedOut = 'signedOut',
-}
-
-export const TEST_USER = {
-  sub: 'e2e-user',
-  providerId: 'keycloak',
-  claims: { name: 'E2E User', email: 'e2e.user@example.com' },
-};
-
-export const TEST_PROVIDERS = [{ id: 'keycloak', label: 'Keycloak' }];
-
-const UNAUTHORIZED_RESPONSE = /the server responded with a status of 401/;
-
-/** Console errors and uncaught exceptions of the page and every frame in it. */
-export interface ConsoleErrors {
-  /** Stops a known, expected error from failing the test. */
-  ignore: (pattern: RegExp) => void;
-}
-
-interface Fixtures {
+interface HostFixtures {
   host: HostDriver;
   untrustedHost: UntrustedHost;
-  session: Session;
-  consoleErrors: ConsoleErrors;
 }
 
-export const test = base.extend<Fixtures>({
-  session: [Session.SignedIn, { option: true }],
-
-  /* Answers the BFF session endpoints, so apps with DIAL Chat sign-in run without chat-api. Unused otherwise. */
-  page: async ({ page, session }, use) => {
-    await page.route(`${APP_ORIGIN}/api/v1/auth/me`, (route) =>
-      session === Session.SignedIn
-        ? route.fulfill({
-            json: TEST_USER,
-            headers: { 'X-CSRF-Token': 'e2e-csrf-token' },
-          })
-        : route.fulfill({ status: 401, json: { message: 'Unauthorized' } }),
-    );
-    await page.route(`${APP_ORIGIN}/api/v1/auth/providers`, (route) =>
-      route.fulfill({ json: TEST_PROVIDERS }),
-    );
-    await use(page);
-  },
-
+export const test = base.extend<HostFixtures>({
   host: async ({ page }, use) => {
     await use(new HostDriver(page));
   },
@@ -242,31 +166,7 @@ export const test = base.extend<Fixtures>({
   untrustedHost: async ({ page }, use) => {
     await use(new UntrustedHost(page));
   },
-
-  /* Fails any test whose page or frames log a console error or throw. */
-  consoleErrors: [
-    async ({ page, session }, use) => {
-      const errors: string[] = [];
-      /* Chrome logs the 401 a signed-out session answers /api/v1/auth/me with. */
-      const ignored: RegExp[] =
-        session === Session.SignedOut ? [UNAUTHORIZED_RESPONSE] : [];
-      page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text());
-      });
-      page.on('pageerror', (error) => errors.push(error.message));
-
-      await use({ ignore: (pattern) => ignored.push(pattern) });
-
-      expect(
-        errors.filter((text) => !ignored.some((pattern) => pattern.test(text))),
-        'console errors in the host or the app',
-      ).toEqual([]);
-    },
-    { auto: true },
-  ],
 });
-
-export { expect };
 
 /** Chrome's error when the app posts to its configured host while embedded elsewhere. */
 export const TARGET_ORIGIN_MISMATCH =
