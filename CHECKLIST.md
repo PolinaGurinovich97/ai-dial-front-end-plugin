@@ -21,6 +21,7 @@ A step-by-step checklist for working with the plugin, from installation to a pul
 - [ ] Run `/dial-frontend:create-app <name> <type>`
 - [ ] typecheck, lint, tests, and build pass (create-app runs them itself)
 - [ ] `npm run test:e2e` passes (create-app runs it once Chromium is installed); an embedded app runs it against the fake DIAL Chat host
+- [ ] The CI workflow (`.github/workflows/ci.yml` or `.gitlab-ci.yml`) is committed and required before merging
 - [ ] `.mcp.json` registers `ai-dial-ui-kit`; restart Claude Code or run `/mcp`
 - [ ] Run `/dial-frontend:init` (add `--embedded` for apps inside DIAL Chat's iframe) and commit the rules
 

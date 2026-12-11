@@ -4,6 +4,9 @@
  */
 import type { AppsEditorHostMessage } from '@epam/ai-dial-visualizer-connector';
 
+/** Dispatched on `window` each time the host accepts a message from the app. */
+export const HOST_CHANGE_EVENT = 'dialhost:change';
+
 /** The embedded roles the fake host can play, as DIAL Chat does. */
 export enum HostRole {
   Editor = 'editor',

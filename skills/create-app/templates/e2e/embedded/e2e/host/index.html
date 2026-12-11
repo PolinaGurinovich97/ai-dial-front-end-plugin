@@ -9,7 +9,7 @@
       body {
         margin: 0;
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 320px;
+        grid-template-columns: minmax(0, 1fr) 340px;
         height: 100dvh;
         font:
           13px/1.4 system-ui,
@@ -24,11 +24,42 @@
         height: 100%;
         border: none;
       }
+      aside {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        border-inline-start: 1px solid #ccc;
+      }
+      #controls {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 8px;
+        border-block-end: 1px solid #ccc;
+      }
+      #controls h2 {
+        margin: 0;
+        font-size: 14px;
+      }
+      #controls dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 2px 8px;
+        margin: 0;
+      }
+      #controls dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      #controls textarea {
+        font-family: ui-monospace, monospace;
+        font-size: 12px;
+      }
       #log {
+        flex: 1;
         margin: 0;
         padding: 8px 8px 8px 28px;
         overflow: auto;
-        border-inline-start: 1px solid #ccc;
         font-family: ui-monospace, monospace;
         font-size: 12px;
       }
@@ -36,7 +67,10 @@
   </head>
   <body>
     <div id="frame-root"></div>
-    <ol id="log" aria-label="Host message log"></ol>
+    <aside>
+      <section id="controls" aria-label="Host controls"></section>
+      <ol id="log" aria-label="Host message log"></ol>
+    </aside>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

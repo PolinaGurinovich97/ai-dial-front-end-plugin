@@ -5,7 +5,8 @@
  * the same code DIAL Chat runs, so a protocol mistake fails here and not only
  * inside a real deployment.
  *
- * Tests drive it through `window.dialHost` (see fake-host.ts).
+ * Tests drive it through `window.dialHost` (see fake-host.ts); a person uses
+ * the controls beside the frame (controls.ts, `npm run start:host`).
  */
 import {
   AppsEditorHost,
@@ -17,8 +18,10 @@ import {
 } from '@epam/ai-dial-visualizer-connector';
 
 import { APP_ORIGIN } from '../support/servers';
+import { mountControls } from './controls';
 import {
   type FakeHost,
+  HOST_CHANGE_EVENT,
   HostPageParam,
   HostRole,
   type ReceivedMessage,
@@ -55,6 +58,7 @@ const requests: RequestOutcome[] = [];
 const receive = (message: ReceivedMessage): void => {
   received.push(message);
   log(`← ${message.type}`);
+  window.dispatchEvent(new Event(HOST_CHANGE_EVENT));
 };
 
 /* The query DIAL Chat appends for each role; a parameter the test leaves out is not sent. */
@@ -234,3 +238,4 @@ const startVisualizer = (): FakeHost => {
 
 window.dialHost = role === HostRole.Editor ? startEditor() : startVisualizer();
 log(`host: ${role} "${name}", theme ${themeId}`);
+mountControls(window.dialHost, { log, themeId });

@@ -15,6 +15,7 @@ export default defineConfig(
       'dist/**',
       'dist-e2e/**',
       'coverage/**',
+      '.npm/**',
       'test-results/**',
       'playwright-report/**',
     ],
