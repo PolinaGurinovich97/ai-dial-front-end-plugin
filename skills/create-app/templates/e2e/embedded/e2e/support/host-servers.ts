@@ -14,6 +14,16 @@ export const HOST_ORIGIN = `http://127.0.0.1:${HOST_PORT}`;
 export const UNTRUSTED_HOST_ORIGIN = `http://localhost:${HOST_PORT}`;
 
 /**
+ * `npm run start:host` (e2e/host/start.mjs): the app's dev server and the host
+ * page, on ports of their own. Playwright reuses a server it finds on its own
+ * ports, so sharing them would run the tests against the dev server.
+ */
+export const DEV_APP_PORT = 5185;
+export const DEV_HOST_PORT = 5186;
+export const DEV_APP_ORIGIN = `http://127.0.0.1:${DEV_APP_PORT}`;
+export const DEV_HOST_ORIGIN = `http://127.0.0.1:${DEV_HOST_PORT}`;
+
+/**
  * The protocol name the end-to-end build uses: the editor's `applicationName`,
  * or the viewer title or visualizer registry title (`VITE_DIAL_APP_NAME`).
  */

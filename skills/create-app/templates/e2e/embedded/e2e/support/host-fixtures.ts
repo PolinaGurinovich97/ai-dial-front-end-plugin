@@ -112,13 +112,31 @@ export class HostDriver {
   }
 }
 
+/** Chrome's error when the app posts to its configured host while embedded elsewhere. */
+export const TARGET_ORIGIN_MISMATCH =
+  /does not match the recipient window's origin/;
+
+/* Time for start-up announcements to land before counting, and for a reply to arrive. */
+const SETTLE_MS = 300;
+const REPLY_WAIT_MS = 1_000;
+
 /**
  * Drives the untrusted page (e2e/host/untrusted.html): the app embedded on an
  * origin it does not trust. `send` posts to the app with the wildcard target,
  * as a hostile page would.
+ *
+ * The app still posts to its configured host, and Chrome blocks each post
+ * with a console error (TARGET_ORIGIN_MISMATCH). Counting those shows whether
+ * the app tried to answer a message, even though no answer arrives here.
  */
 export class UntrustedHost {
-  constructor(private readonly page: Page) {}
+  private blockedPosts = 0;
+
+  constructor(private readonly page: Page) {
+    page.on('console', (message) => {
+      if (TARGET_ORIGIN_MISMATCH.test(message.text())) this.blockedPosts += 1;
+    });
+  }
 
   get app(): FrameLocator {
     return this.page.frameLocator('iframe');
@@ -143,13 +161,32 @@ export class UntrustedHost {
     return this.page.evaluate(() => window.untrustedHost.received);
   }
 
-  /** Absence cannot be awaited: gives a reply time to arrive, then checks that none did. */
-  async expectNothingReceived(waitMs = 1_000): Promise<void> {
-    await this.page.waitForTimeout(waitMs);
+  /**
+   * Posts `message` from the untrusted page and checks that the app ignored
+   * it: nothing reached this page, and the app did not try to answer its
+   * configured host either. Absence cannot be awaited, so it waits a moment.
+   * Check the visible effect of the message too, such as the theme.
+   */
+  async expectIgnored(message: unknown): Promise<void> {
+    await expect
+      .poll(() => this.blockedPosts, {
+        message: 'the app announces itself to its configured host only',
+      })
+      .toBeGreaterThan(0);
+    await this.page.waitForTimeout(SETTLE_MS);
+    const before = this.blockedPosts;
+
+    await this.send(message);
+    await this.page.waitForTimeout(REPLY_WAIT_MS);
+
     expect(
       await this.received(),
-      'messages the app posted to an untrusted page',
+      'messages the app posted to the untrusted page',
     ).toEqual([]);
+    expect(
+      this.blockedPosts - before,
+      'answers the app tried to send after the untrusted message',
+    ).toBe(0);
   }
 }
 
@@ -167,7 +204,3 @@ export const test = base.extend<HostFixtures>({
     await use(new UntrustedHost(page));
   },
 });
-
-/** Chrome's error when the app posts to its configured host while embedded elsewhere. */
-export const TARGET_ORIGIN_MISMATCH =
-  /does not match the recipient window's origin/;

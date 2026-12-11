@@ -27,15 +27,21 @@ const attachmentData = (themeId?: string) => ({
   visualizerData: { layout: layout(themeId) },
 });
 
+/* The attachment a grouped item points to; the test answers it, so a visualizer can fetch it. */
+const ATTACHMENT_URL = `${APP_ORIGIN}/e2e/attachment.json`;
+const ATTACHMENT_BODY = { e2e: true };
+
 const groupedData = (themeId?: string) => ({
   attachments: [
-    {
-      mimeType: MIME_TYPE,
-      url: `${APP_ORIGIN}/e2e-attachment.json`,
-      visualizerData: {},
-    },
+    { mimeType: MIME_TYPE, url: ATTACHMENT_URL, visualizerData: {} },
   ],
   layout: layout(themeId),
+});
+
+test.beforeEach(async ({ page }) => {
+  await page.route(ATTACHMENT_URL, (route) =>
+    route.fulfill({ json: ATTACHMENT_BODY }),
+  );
 });
 
 test.describe('Visualizer in DIAL Chat', () => {
@@ -55,13 +61,19 @@ test.describe('Visualizer in DIAL Chat', () => {
     await untrustedHost.open();
     await expect(untrustedHost.app.locator('#root > *').first()).toBeVisible();
 
-    await untrustedHost.send({
+    await untrustedHost.expectIgnored({
       type: `${APP_NAME}/${VisualizerConnectorRequests.SendVisualizeData}`,
       requestId: 'untrusted-1',
       payload: attachmentData('dark'),
     });
 
-    await untrustedHost.expectNothingReceived();
+    /* A visualizer can obey without answering: the theme in the layout must not apply. */
+    if (features.hostThemeSync) {
+      await expect(untrustedHost.app.locator('html')).toHaveAttribute(
+        'data-theme',
+        'light',
+      );
+    }
   });
 });
 

@@ -78,12 +78,18 @@ test.describe('Custom Viewer in DIAL Chat', () => {
     await untrustedHost.open({ theme: 'light' });
     await expect(untrustedHost.app.locator('#root > *').first()).toBeVisible();
 
-    await untrustedHost.send({
+    await untrustedHost.expectIgnored({
       type: `${APP_NAME}/${VisualizerConnectorRequests.SendVisualizeData}`,
       requestId: 'untrusted-1',
       payload: viewerData({ themeId: 'dark' }),
     });
 
-    await untrustedHost.expectNothingReceived();
+    /* A viewer can obey without answering: the theme in the data must not apply. */
+    if (features.hostThemeSync) {
+      await expect(untrustedHost.app.locator('html')).toHaveAttribute(
+        'data-theme',
+        'light',
+      );
+    }
   });
 });

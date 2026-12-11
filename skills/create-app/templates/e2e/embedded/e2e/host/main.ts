@@ -28,6 +28,13 @@ import {
   type RequestOutcome,
 } from './fake-host';
 
+/* Set by start.mjs to the dev server; the end-to-end build embeds APP_ORIGIN. */
+declare const __DIAL_E2E_APP_ORIGIN__: string | undefined;
+const appOrigin =
+  typeof __DIAL_E2E_APP_ORIGIN__ === 'string'
+    ? __DIAL_E2E_APP_ORIGIN__
+    : APP_ORIGIN;
+
 const RESPONSE_SUFFIX = '/RESPONSE';
 /* DIAL Chat waits this long for a visualizer to answer a request. */
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -36,7 +43,12 @@ const params = new URLSearchParams(window.location.search);
 const read = (name: HostPageParam): string | undefined =>
   params.get(name) ?? undefined;
 
-const role = (read(HostPageParam.Role) ?? HostRole.Editor) as HostRole;
+const isHostRole = (value: string): value is HostRole =>
+  (Object.values(HostRole) as string[]).includes(value);
+
+const requestedRole = read(HostPageParam.Role) ?? HostRole.Editor;
+/* An unknown role (a typo, or the create-app profile name quick-app) is reported below, not guessed. */
+const role = isHostRole(requestedRole) ? requestedRole : undefined;
 const name = read(HostPageParam.Name) ?? '';
 const themeId = read(HostPageParam.Theme) ?? 'light';
 const locale = read(HostPageParam.Locale) ?? 'en';
@@ -63,7 +75,7 @@ const receive = (message: ReceivedMessage): void => {
 
 /* The query DIAL Chat appends for each role; a parameter the test leaves out is not sent. */
 const buildAppUrl = (names: HostPageParam[]): string => {
-  const url = new URL('/', APP_ORIGIN);
+  const url = new URL('/', appOrigin);
   for (const param of names) {
     const value = read(param);
     if (value !== undefined) url.searchParams.set(param, value);
@@ -71,13 +83,13 @@ const buildAppUrl = (names: HostPageParam[]): string => {
   return url.toString();
 };
 
-const notAvailable = (what: string) => (): never => {
+const notAvailable = (role: HostRole, what: string) => (): never => {
   throw new Error(`${what} is not available for the ${role} role.`);
 };
 
 /* ------------------------------------------------------------------ editor */
 
-const startEditor = (): FakeHost => {
+const startEditor = (role: HostRole): FakeHost => {
   const url = new URL(
     buildAppUrl([
       HostPageParam.ApplicationId,
@@ -98,7 +110,7 @@ const startEditor = (): FakeHost => {
 
   const host = new AppsEditorHost({
     targetWindow: target,
-    targetOrigin: APP_ORIGIN,
+    targetOrigin: appOrigin,
     applicationName: name,
     onMessage: (message) =>
       receive({
@@ -110,7 +122,7 @@ const startEditor = (): FakeHost => {
 
   /* AppsEditorHost drops what it cannot parse; record it, so a test can fail on it. */
   window.addEventListener('message', (event) => {
-    if (event.source !== target || event.origin !== APP_ORIGIN) return;
+    if (event.source !== target || event.origin !== appOrigin) return;
     if (!parseAppsEditorClientMessage(event.data, name)) {
       rejected.push(event.data);
       log(`✗ rejected ${JSON.stringify(event.data)}`);
@@ -136,14 +148,14 @@ const startEditor = (): FakeHost => {
           : { type: AppsEditorMessages.TriggerSave, general },
       ),
     sendEditorMessage: send,
-    sendData: notAvailable('sendData'),
-    sendGroupedData: notAvailable('sendGroupedData'),
+    sendData: notAvailable(role, 'sendData'),
+    sendGroupedData: notAvailable(role, 'sendGroupedData'),
   };
 };
 
 /* ------------------------------------------------- viewer and visualizer */
 
-const startVisualizer = (): FakeHost => {
+const startVisualizer = (role: HostRole): FakeHost => {
   const appUrl =
     role === HostRole.Viewer
       ? (() => {
@@ -158,7 +170,7 @@ const startVisualizer = (): FakeHost => {
           return url.toString();
         })()
       : /* A visualizer's URL carries no query. */
-        new URL('/', APP_ORIGIN).toString();
+        new URL('/', appOrigin).toString();
 
   /* VisualizerConnector mounts the iframe with DIAL Chat's sandbox and allow list. */
   const connector = new VisualizerConnector(frameRoot, {
@@ -227,8 +239,8 @@ const startVisualizer = (): FakeHost => {
     received,
     rejected,
     requests,
-    triggerSave: notAvailable('triggerSave'),
-    sendEditorMessage: notAvailable('sendEditorMessage'),
+    triggerSave: notAvailable(role, 'triggerSave'),
+    sendEditorMessage: notAvailable(role, 'sendEditorMessage'),
     sendData: (payload) =>
       request(VisualizerConnectorRequests.SendVisualizeData, payload),
     sendGroupedData: (payload) =>
@@ -236,6 +248,18 @@ const startVisualizer = (): FakeHost => {
   };
 };
 
-window.dialHost = role === HostRole.Editor ? startEditor() : startVisualizer();
-log(`host: ${role} "${name}", theme ${themeId}`);
-mountControls(window.dialHost, { log, themeId });
+if (role) {
+  window.dialHost =
+    role === HostRole.Editor ? startEditor(role) : startVisualizer(role);
+  log(`host: ${role} "${name}", theme ${themeId}`);
+  mountControls(window.dialHost, { log, themeId, locale, dir });
+} else {
+  const message = `Unknown role "${requestedRole}". Use ?role= with one of: ${Object.values(HostRole).join(', ')}.`;
+  frameRoot.append(
+    Object.assign(document.createElement('p'), {
+      role: 'alert',
+      textContent: message,
+    }),
+  );
+  log(`✗ ${message}`);
+}

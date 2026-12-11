@@ -104,9 +104,11 @@ test.describe('Quick App editor in DIAL Chat', () => {
     await untrustedHost.open({ applicationName: APP_NAME });
     await expect(untrustedHost.app.locator('#root > *').first()).toBeVisible();
 
-    await untrustedHost.send({ type: AppsEditorMessages.TriggerSave });
-
-    await untrustedHost.expectNothingReceived();
+    /* An editor that obeyed would answer the save, and Chrome would block that answer. */
+    await untrustedHost.expectIgnored({
+      type: AppsEditorMessages.TriggerSave,
+      general: { name: 'Untrusted' },
+    });
   });
 });
 

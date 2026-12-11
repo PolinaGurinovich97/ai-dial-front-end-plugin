@@ -22,6 +22,8 @@ import {
 interface ControlsOptions {
   log: (line: string) => void;
   themeId: string;
+  locale: string;
+  dir: string;
 }
 
 const THEMES = ['light', 'dark'];
@@ -163,7 +165,7 @@ const editorControls = (
 
 const visualizerControls = (
   host: FakeHost,
-  { log, themeId }: ControlsOptions,
+  { log, themeId, locale, dir }: ControlsOptions,
 ): HTMLElement[] => {
   const status = element('p');
   const render = (): void => {
@@ -177,7 +179,7 @@ const visualizerControls = (
 
   const isViewer = host.role === HostRole.Viewer;
   const layout = isViewer
-    ? { width: 0, height: 0, themeId, currentLocale: 'en', dir: 'ltr' }
+    ? { width: 0, height: 0, themeId, currentLocale: locale, dir }
     : { width: 640, height: 360, themeId };
   const data = jsonInput('Data (JSON)', {
     mimeType: 'application/json',
