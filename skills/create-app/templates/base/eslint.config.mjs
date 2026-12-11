@@ -9,7 +9,17 @@ import { fileURLToPath } from 'node:url';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['node_modules/**', 'dist/**', 'coverage/**'] },
+  {
+    ignores: [
+      'node_modules/**',
+      'dist/**',
+      'dist-e2e/**',
+      'coverage/**',
+      '.npm/**',
+      'test-results/**',
+      'playwright-report/**',
+    ],
+  },
   js.configs.recommended,
   tseslint.configs.recommended,
   { languageOptions: { globals: { ...globals.node } } },
@@ -77,6 +87,11 @@ export default defineConfig(
   {
     files: ['src/**/*.spec.{ts,tsx}', 'src/test/**'],
     languageOptions: { globals: { ...globals.browser, ...globals.vitest } },
+  },
+  {
+    /* The fake DIAL Chat host page that end-to-end tests run the embedded app in. */
+    files: ['e2e/host/**/*.ts'],
+    languageOptions: { globals: globals.browser },
   },
   {
     /* Classic scripts the page loads before the bundle, such as the DIAL theme preload (public/theme-init.js). */

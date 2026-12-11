@@ -42,6 +42,12 @@ New apps get this the same way DIAL Chat does it, from the dial-design plugin's 
 
 The `?theme=dark` parameter previews a theme. Use one of these rather than writing a third. Components never branch on the theme: no `dark:` classes, fixed colours, or `isDark ? …` styles. Logos come in light and dark versions, and a region in a different theme wraps itself in the kit `ThemeScope`.
 
+## Testing
+
+Unit and component tests use Vitest and Testing Library, as the tests rule describes. End-to-end tests run the production build in Chromium (`e2e/` from create-app's `templates/e2e/common/` and `standalone/`; `npm run test:e2e`). They need no BFF: the `session` option switches the mocked `/api/v1/auth/me` between signed in and signed out, and `providers` sets what `/api/v1/auth/providers` lists, as a map from id to label. Any console error fails a test; `consoleErrors.ignore(pattern)` allows one the test expects.
+
+Add an end-to-end test for each user flow that crosses a page load, a navigation, or the BFF: sign-in and sign-out, a route the user can open directly, a form that saves through `apiFetch`, and a 401 in the middle of a session. Answer other BFF endpoints with `page.route` in the test. Keep component behaviour in Vitest, where it runs faster.
+
 ## Tooling and migrations
 
 Use the project's ESLint, Prettier, Vitest, and TypeScript commands. Preserve working configuration and add only necessary dependencies. An i18n migration moves whole component interactions, including accessible names and tests, and records remaining work.

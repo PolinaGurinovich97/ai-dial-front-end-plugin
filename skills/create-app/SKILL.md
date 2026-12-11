@@ -17,6 +17,7 @@ Take what `$ARGUMENTS` gives and ask only for what is missing:
 - **Display title**. It is used as the page title and as the `app.name` translation.
 - **Profile**: `standalone`, or embedded with a role: `quick-app` (application editor), `viewer` (Custom Viewer), or `visualizer`. Read the [embedded profile](../../profiles/embedded.md) role section for an embedded app before going on.
 - **Standalone only**: the BFF URL to proxy `/api` to, if the app has a backend-for-frontend. No BFF means no proxy.
+- **CI**: GitHub Actions or GitLab CI. Use GitLab CI when the user names it or the target directory is inside a git repository whose `origin` is on a GitLab host; otherwise GitHub Actions. Do not ask.
 - **DIAL Chat BFF sign-in** (a standalone app with a BFF, or any embedded app): whether users sign in with the session of DIAL Chat's BFF (chat-api). If they do, the BFF is chat-api; a local one listens on `http://localhost:5000`.
   - chat-api keeps the session in a host-only cookie and accepts only one cross-origin frontend (`CORS_ORIGIN`, which DIAL Chat itself uses). So the app is always served on its own origin with `/api` routed to chat-api, and it never calls chat-api cross-origin.
   - An embedded app signs in in a window of its own, because identity providers refuse to render inside DIAL Chat's iframe.
@@ -49,8 +50,20 @@ From this skill's directory:
      - `sign-in-state.ts`: the redirect-loop and sign-out markers.
      - `RequireAuth.tsx`, standalone: shows the kit `Spinner` while the session loads. A signed-out user goes straight to the only provider. The kit `LoginScreen` lists the providers instead when there are several, after a sign-out, or when a redirect came back without a session.
      - `RequireAuth.tsx`, embedded: shows the `Spinner`, then a kit `StateScreen` for a signed-out user. The screen has one "Log in" button for the provider the host named in `authProvider`, or one button per provider. A click opens the sign-in in a window of its own (`sign-in-window.ts`). The BFF returns that window to `auth-complete.html`, which closes it, and the frame polls `/auth/me` until the session exists. The screen says when the browser blocks the window or sign-in takes long. `onSignedOut` runs each time the session resolves signed out.
-4. Replace `__APP_TITLE__` in `index.html` and `src/i18n/en.json` with the display title.
-5. Standalone app with a BFF, and any app with DIAL Chat BFF sign-in: add a `server.proxy` entry to `vite.config.ts` that sends `/api` to `process.env.BFF_PROXY_TARGET ?? '<the BFF URL>'` with `changeOrigin: true`. With DIAL Chat BFF sign-in, the proxy also carries the identity provider's return to `/api/v1/auth/callback/<provider>`, so the session cookie is set on the app's own origin.
+4. End-to-end tests (Playwright), for every app. They run the production build, served on a port of their own, and test what the app does in a browser whatever it renders. Tests for a part the app lacks (themes, the host theme sync, BFF sign-in) skip themselves with the reason.
+   - Copy `templates/e2e/common/` over the result. It adds `e2e/support/servers.ts` (the app's test origin) and `e2e/support/fixtures.ts`: a mock of the BFF session endpoints (signed in or out, with a provider map), a guard that fails a test on any console error, `t()` for the English text of an i18n key, and `features`, which reports the optional parts the app has.
+   - Standalone: copy `templates/e2e/standalone/` over the result. It adds `playwright.config.ts` and `e2e/app.spec.ts`: the app starts without console errors and fits a 360px screen without horizontal scrolling; themes from `?theme=`, from storage across a reload, from the operating system in system mode, and the light fallback for an unknown id; and the sign-in flow: a signed-in user sees the app, a signed-out one goes straight to the only provider with the right `callbackUrl`, a sign-in that comes back without a session lists the providers instead of looping, and several providers are listed with their sign-in links.
+   - Embedded: copy `templates/e2e/embedded/` over the result, without its `roles/` folder, then copy the role's spec from `templates/e2e/embedded/roles/<role>/` into `e2e/` (`editor.spec.ts` for `quick-app`, `viewer.spec.ts`, or `visualizer.spec.ts`). It adds:
+     - `e2e/host/`: a fake DIAL Chat host page. It embeds the app in an iframe as DIAL Chat does and talks to it through the host half of `@epam/ai-dial-visualizer-connector` (`AppsEditorHost`, `VisualizerConnector`), the code DIAL Chat runs. Beside the frame it shows the state the app reported, DIAL Chat's Save and Preview (editor) or the data DIAL Chat sends (viewer, visualizer), a theme switch, and the message log. `untrusted.html` embeds the app on an origin it must not trust. `start.mjs` serves the app's dev server and the host page for `npm run start:host`.
+     - `e2e/support/host-servers.ts` and `host-fixtures.ts`: the host's origins, and the common fixtures plus drivers for the host page and the untrusted page.
+     - `playwright.config.ts`: builds the app with `VITE_DIAL_HOST_ORIGIN` set to the fake host and `VITE_DIAL_APP_NAME` to the test name, and serves both.
+     - The spec checks the protocol: the handshake, an answer to every save (editor) or acknowledged data (viewer, visualizer), messages DIAL Chat's parser accepts, the theme, the signed-out report, and that a page on another origin neither hears from the app nor controls it.
+     - A visualizer: remove the spec's `describe` block for the registration it does not use, as with its bridge.
+5. CI, for every app. It runs `npm ci`, `verify`, `build`, installs Chromium, and runs `test:e2e`, keeping the Playwright report of a failed run for a week.
+   - GitHub Actions: copy `templates/ci/github/` to `.github/` (it holds `workflows/ci.yml`). It runs on pull requests and on pushes to `main`; if the repository's default branch has another name, change it.
+   - GitLab CI: copy `templates/ci/gitlab/gitlab-ci.yml` to `.gitlab-ci.yml`. It runs on merge requests and on the default branch, and caches npm in `.npm/`, which the base `.gitignore` and ESLint ignore.
+6. Replace `__APP_TITLE__` in `index.html` and `src/i18n/en.json` with the display title.
+7. Standalone app with a BFF, and any app with DIAL Chat BFF sign-in: add a `server.proxy` entry to `vite.config.ts` that sends `/api` to `process.env.BFF_PROXY_TARGET ?? '<the BFF URL>'` with `changeOrigin: true`. With DIAL Chat BFF sign-in, the proxy also carries the identity provider's return to `/api/v1/auth/callback/<provider>`, so the session cookie is set on the app's own origin.
 
 ## 4. Write package.json
 
@@ -75,6 +88,9 @@ Create it with `npm init -y`, then set:
   }
   ```
 
+- Add `"test:e2e": "playwright test"`. It stays out of `verify`, which must run without a browser.
+- Embedded apps also get `"start:host": "node e2e/host/start.mjs <role>"`, with `editor` for `quick-app`, `viewer`, or `visualizer`.
+
 ## 5. Install dependencies
 
 Install the current releases with exact versions, so the lockfile and `package.json` agree:
@@ -90,6 +106,7 @@ npm install --save-exact --save-dev typescript@~6.0 vite @vitejs/plugin-react ta
 
 - One major is pinned on purpose, as of December 2026: `typescript-eslint` 8 supports TypeScript below 6.1, and TypeScript 7 (the native compiler) is not supported. Before installing, check `npm view typescript-eslint peerDependencies`, and drop the pin once it supports TypeScript 7.
 - Accessibility rules come from `eslint-plugin-jsx-a11y-x`, the eslint-community fork of `eslint-plugin-jsx-a11y`: the original accepts ESLint only up to 9, which is no longer supported. The fork's recommended rules match the original's under the `jsx-a11y-x/` prefix, so a disable comment names `jsx-a11y-x/<rule>`.
+- Every app also installs `@playwright/test` as a dev dependency, then the browser with `npx playwright install chromium`. If the browser download fails, go on and list it in the next steps.
 - Embedded apps also install `@epam/ai-dial-visualizer-connector`.
 - Add `react-router` only if the user asked for several routes.
 - If npm reports a peer conflict, resolve it by choosing compatible versions, usually the React range the kit declares. Never use `--force` or `--legacy-peer-deps` to hide it. Report the versions you chose.
@@ -135,10 +152,10 @@ A new app ships with documentation that matches what was just scaffolded, not a 
    - Overview: what the app is and its profile (standalone, or the embedded role and how DIAL Chat loads it).
    - Architecture: a short diagram or list of the browser, the app, and the BFF or DIAL Core it talks to, including the `/api` proxy and sign-in when they exist.
    - Prerequisites: the Node.js and npm versions from step 2, and anything else needed to sign in locally (a DIAL Core, an identity provider client, chat-api).
-   - Quick start: install, configure (copy `.env.example` to `.env.local` for an embedded app, set `BFF_PROXY_TARGET` when the BFF is not local), start, and the URL to open, with the origin rules that apply (`localhost` against `127.0.0.1`).
+   - Quick start: install, configure (copy `.env.example` to `.env.local` for an embedded app, set `BFF_PROXY_TARGET` when the BFF is not local), start, and the URL to open, with the origin rules that apply (`localhost` against `127.0.0.1`). An embedded app also shows `npm run start:host`, to work inside the fake DIAL Chat host without a deployment.
    - Project structure: the real `src/` folders.
    - Technology stack, and the table of npm scripts from step 4.
-   - Documentation links, a Deployment summary that links to the deployment guide, Troubleshooting for the failures a user hits first (port in use, the BFF unreachable, login or CSRF rejection, a lost session, a host origin mismatch for an embedded app), and Contributing (run `npm run verify`).
+   - Documentation links, a Deployment summary that links to the deployment guide, Troubleshooting for the failures a user hits first (port in use, the BFF unreachable, login or CSRF rejection, a lost session, a host origin mismatch for an embedded app), and Contributing (run `npm run verify` and `npm run test:e2e`, which CI runs too, naming the CI file; an embedded app also says what the fake DIAL Chat host in `e2e/host/` covers and what still needs a real DIAL Chat).
 2. `docs/deployment.md`, with a table of contents and these sections. Skip a section only when the profile has no such thing, and say so in one line:
    - Deployment model: what serves the static `dist/`, where `/api` goes, and which origin the browser sees. Nothing secret is a `VITE_*` build variable.
    - Build and run: `npm ci`, `npm run build`, and how the output is served (a container, a static host, or the build layered onto the published chat-api image, which then serves the files and owns sign-in). If the app has no Dockerfile, say how it is to be served and do not invent one.
@@ -169,15 +186,20 @@ Run, in order, and fix any failure before reporting:
 3. `npm run lint`
 4. `npm test`
 5. `npm run build`
-6. Check the docs against the app: every variable read by `vite.config.ts`, `src/`, and `.env.example` is in `docs/deployment.md`; every script in `package.json` is in the README; every relative link in both files resolves.
+6. `npm run test:e2e`. Every test passes or skips with a stated reason. If the browser could not be installed, report that instead of the result.
+7. Check the docs against the app: every variable read by `vite.config.ts`, `src/`, and `.env.example` is in `docs/deployment.md`; every script in `package.json` is in the README; every relative link in both files resolves.
 
 If the directory is not already inside a git repository, run `git init` (no commit).
 
 ## 9. Report and hand over
 
-Report the directory, the profile and role, the installed versions of the kit, React, Vite, Tailwind, and TypeScript, the revisions of the Tailwind theme and the theme data, the README and deployment guide written in step 7, which theme source step 6b used (dial-design's recipe or the plugin's templates), and the check results. Then give the next steps that apply:
+Report the directory, the profile and role, the installed versions of the kit, React, Vite, Tailwind, and TypeScript, the revisions of the Tailwind theme and the theme data, the README and deployment guide written in step 7, which theme source step 6b used (dial-design's recipe or the plugin's templates), the CI file written in step 3, and the check results. Then give the next steps that apply:
 
 - `npm start` runs the dev server on http://127.0.0.1:5173.
+- Embedded apps: `npm run start:host` runs the app's dev server, with hot reload, inside the fake DIAL Chat host at http://127.0.0.1:5186, without a DIAL Chat deployment. It uses ports of its own, so it can run next to `npm start` and `npm run test:e2e`. The controls beside the frame stand in for DIAL Chat: Save and Preview for an editor, the data for a viewer or visualizer, and the theme. `.env.local` is not used for the host origin while it runs. Calls to `/api` still go to the BFF the proxy names.
+- CI: the workflow from step 3 runs the same checks on every pull or merge request. Make the job required before merging.
+- `npm run test:e2e` runs the end-to-end tests against the production build; `npx playwright test --ui` shows each step. Add a test to `e2e/` for each user flow the app adds, with the `session` and `providers` options for the signed-out paths.
+- Embedded apps: the tests run the app inside the fake DIAL Chat host, and the UI mode shows the host and its message log. Add a test to the role spec for each host interaction the app adds (a save handler, `ReadyToSave` after the model loads, the data a visualizer renders). It does not replace a check inside a real DIAL Chat before release: CSP, `ALLOWED_IFRAME_ORIGINS`, and sign-in through the identity provider are not covered.
 - Restart Claude Code in the new directory and approve the `ai-dial-ui-kit` MCP server from `.mcp.json`, so build-ui and review can look up kit components.
 - Run `/dial-frontend:init` in the new project to install the DIAL rules into `.claude/rules/`.
 - If step 6b was skipped because GitHub was unreachable: add the themes later through the setup skill.
