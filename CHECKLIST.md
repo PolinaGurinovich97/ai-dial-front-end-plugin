@@ -33,6 +33,7 @@ A step-by-step checklist for working with the plugin, from installation to a pul
 
 ## Building a screen
 
+- [ ] Acceptance criteria are written as `AC-1`, `AC-2`, … from the issue, spec, or design, and assumed criteria are confirmed
 - [ ] Build with `/dial-frontend:build-ui <description>` or `/dial-frontend:figma <URL>`
 - [ ] Generation 2 kit components are used: no hand-rolled buttons, inputs, dropdowns, etc., and no new legacy `Dial*` components
 - [ ] Every visible string and `aria-label` goes through i18n (`I18nKey`); new keys are in `en.json`
@@ -42,14 +43,15 @@ A step-by-step checklist for working with the plugin, from installation to a pul
 - [ ] RTL: logical properties (`ms-`/`me-`, `start`/`end`)
 - [ ] States follow loading → error → empty → content; skeletons come from the kit
 - [ ] The screen works in light and dark themes
-- [ ] Tests are written (Vitest and Testing Library)
+- [ ] Tests are written (Vitest and Testing Library), and every acceptance criterion has a test that fails when the criterion breaks
 
 ## Before a pull request
 
 - [ ] `/dial-frontend:ui-kit-review`: no markup left that the kit already ships
 - [ ] `/dial-frontend:i18n-strings`: no untranslated text
 - [ ] `/dial-frontend:responsive-design <url>`: no horizontal overflow, touch targets of 44px or more, RTL is correct, no console errors
-- [ ] `/dial-frontend:review`: all **Critical** and **Required** findings are fixed
+- [ ] The PR description has an "Acceptance criteria" table: criterion, status, code, proof
+- [ ] `/dial-frontend:review`: every criterion is met and proven by a test that fails on the base, and all **Critical** and **Required** findings are fixed
 - [ ] `npm run verify && npm run build` pass
 - [ ] `npm run test:e2e` passes, and new user flows (and, in an embedded app, new host interactions) have a test in `e2e/`
 
