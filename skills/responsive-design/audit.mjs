@@ -91,12 +91,24 @@ const inspectPage = ({ checkTargets, enhanced, minimum, tolerance, maxListed }) 
     return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
   };
 
+  const isOutside = (rect) => rect.right > viewport + tolerance || rect.left < -tolerance;
+  /*
+   * Clipped by an ancestor that itself fits (overflow hidden, clip, auto or
+   * scroll), such as a decorative blob in an `overflow-hidden` card: the page
+   * does not scroll for it, so it is not an overflow.
+   */
+  const isClipped = (el) => {
+    for (let node = el.parentElement; node; node = node.parentElement) {
+      if (getComputedStyle(node).overflowX !== 'visible' && !isOutside(node.getBoundingClientRect())) {
+        return true;
+      }
+    }
+    return false;
+  };
+
   const overflowing = [...document.querySelectorAll('body *')]
     .filter((el) => isVisible(el))
-    .filter((el) => {
-      const rect = el.getBoundingClientRect();
-      return rect.right > viewport + tolerance || rect.left < -tolerance;
-    })
+    .filter((el) => isOutside(el.getBoundingClientRect()) && !isClipped(el))
     /* Report the outermost offenders, not every descendant. */
     .filter((el, _, all) => !all.some((other) => other !== el && other.contains(el)))
     .slice(0, maxListed)
