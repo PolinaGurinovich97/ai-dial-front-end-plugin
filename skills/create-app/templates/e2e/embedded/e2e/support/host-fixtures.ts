@@ -135,8 +135,12 @@ export class HostDriver {
 export const TARGET_ORIGIN_MISMATCH =
   /does not match the recipient window's origin|Unable to post message to .+ Recipient has origin/;
 
-/* Time for start-up announcements to land before counting, and for a reply to arrive. */
-const SETTLE_MS = 300;
+/*
+ * The app is quiet once no post is blocked for QUIET_MS; it must get quiet
+ * within SETTLE_TIMEOUT_MS. A reply has REPLY_WAIT_MS to arrive.
+ */
+const QUIET_MS = 1_000;
+const SETTLE_TIMEOUT_MS = 15_000;
 const REPLY_WAIT_MS = 1_000;
 
 /**
@@ -180,11 +184,33 @@ export class UntrustedHost {
     return this.page.evaluate(() => window.untrustedHost.received);
   }
 
+  /*
+   * Waits until the app stops posting on its own: start-up announcements, and
+   * state it reports once loaded (an editor's ReadyToSave, validity, dirty
+   * state). Fails if it never gets quiet, since then a reply could not be
+   * told apart.
+   */
+  private async waitUntilQuiet(): Promise<void> {
+    const deadline = Date.now() + SETTLE_TIMEOUT_MS;
+    let count = this.blockedPosts;
+    for (;;) {
+      await this.page.waitForTimeout(QUIET_MS);
+      if (this.blockedPosts === count) return;
+      if (Date.now() > deadline) {
+        throw new Error(
+          `The app kept posting to its host for ${SETTLE_TIMEOUT_MS} ms, so an answer to the untrusted message could not be told apart.`,
+        );
+      }
+      count = this.blockedPosts;
+    }
+  }
+
   /**
    * Posts `message` from the untrusted page and checks that the app ignored
    * it: nothing reached this page, and the app did not try to answer its
-   * configured host either. Absence cannot be awaited, so it waits a moment.
-   * Check the visible effect of the message too, such as the theme.
+   * configured host either. It first waits until the app stops posting on its
+   * own, and absence cannot be awaited, so it then waits a moment. Check the
+   * visible effect of the message too, such as the theme.
    */
   async expectIgnored(message: unknown): Promise<void> {
     await expect
@@ -192,7 +218,7 @@ export class UntrustedHost {
         message: 'the app announces itself to its configured host only',
       })
       .toBeGreaterThan(0);
-    await this.page.waitForTimeout(SETTLE_MS);
+    await this.waitUntilQuiet();
     const before = this.blockedPosts;
 
     await this.send(message);

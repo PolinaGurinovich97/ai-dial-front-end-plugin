@@ -17,13 +17,12 @@ import {
   HostPageParam,
   HostRole,
   type ReceivedMessage,
+  viewerContext,
+  type ViewerContextOptions,
 } from './fake-host';
 
-interface ControlsOptions {
+interface ControlsOptions extends ViewerContextOptions {
   log: (line: string) => void;
-  themeId: string;
-  locale: string;
-  dir: string;
 }
 
 const THEMES = ['light', 'dark'];
@@ -58,12 +57,17 @@ const field = (
 const describe = (value: unknown): string =>
   value === undefined ? '—' : String(value);
 
-/* A theme change reloads an editor or viewer with a new URL, as in DIAL Chat. */
+/*
+ * A theme change reloads an editor or viewer with a new URL, as in DIAL Chat.
+ * A theme opened through `?theme=` that is not in the list is offered too, so
+ * the switch shows the theme in use.
+ */
 const themeSwitch = (themeId: string): HTMLElement => {
+  const themes = THEMES.includes(themeId) ? THEMES : [...THEMES, themeId];
   const select = element(
     'select',
     { id: 'host-theme' },
-    THEMES.map((id) =>
+    themes.map((id) =>
       element('option', { value: id, selected: id === themeId }, [id]),
     ),
   );
@@ -83,12 +87,21 @@ const jsonInput = (label: string, value: unknown): HTMLTextAreaElement =>
     value: JSON.stringify(value, null, 2),
   });
 
+/*
+ * Empty input is an error unless `emptyValue` is given: DIAL Chat never sends
+ * a data request without a payload.
+ */
 const parseJson = (
   input: HTMLTextAreaElement,
   log: ControlsOptions['log'],
+  emptyValue?: unknown,
 ): { ok: true; value: unknown } | { ok: false } => {
   const text = input.value.trim();
-  if (!text) return { ok: true, value: undefined };
+  if (!text) {
+    if (emptyValue !== undefined) return { ok: true, value: emptyValue };
+    log(`✗ ${input.ariaLabel ?? 'JSON'} is empty`);
+    return { ok: false };
+  }
   try {
     return { ok: true, value: JSON.parse(text) };
   } catch (error) {
@@ -107,8 +120,8 @@ const editorControls = (
   const preview = element('button', { type: 'button' }, ['Preview']);
 
   save.addEventListener('click', () => {
-    const parsed = parseJson(general, log);
-    if (parsed.ok) host.triggerSave(parsed.value ?? {});
+    const parsed = parseJson(general, log, {});
+    if (parsed.ok) host.triggerSave(parsed.value);
   });
   /* Preview asks for a save of the editor's own data, without the General step. */
   preview.addEventListener('click', () => host.triggerSave());
@@ -165,7 +178,7 @@ const editorControls = (
 
 const visualizerControls = (
   host: FakeHost,
-  { log, themeId, locale, dir }: ControlsOptions,
+  { log, ...context }: ControlsOptions,
 ): HTMLElement[] => {
   const status = element('p');
   const render = (): void => {
@@ -178,13 +191,14 @@ const visualizerControls = (
   render();
 
   const isViewer = host.role === HostRole.Viewer;
-  const layout = isViewer
-    ? { width: 0, height: 0, themeId, currentLocale: locale, dir }
-    : { width: 640, height: 360, themeId };
-  const data = jsonInput('Data (JSON)', {
-    mimeType: 'application/json',
-    visualizerData: isViewer ? { isPreview: false, layout } : { layout },
-  });
+  /* A viewer gets the same context as after the handshake; a visualizer an attachment's data. */
+  const layout = { width: 640, height: 360, themeId: context.themeId };
+  const data = jsonInput(
+    'Data (JSON)',
+    isViewer
+      ? viewerContext(context)
+      : { mimeType: 'application/json', visualizerData: { layout } },
+  );
   const sendData = element('button', { type: 'button' }, ['Send data']);
   sendData.addEventListener('click', () => {
     const parsed = parseJson(data, log);

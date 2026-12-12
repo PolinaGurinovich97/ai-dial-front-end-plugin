@@ -5,7 +5,7 @@
  * test post messages to the app with the wildcard target, as a hostile page
  * would.
  */
-import { APP_ORIGIN } from '../support/servers';
+import { appOrigin } from './app-origin';
 
 const iframe = document.querySelector('iframe') as HTMLIFrameElement;
 const received: unknown[] = [];
@@ -19,6 +19,6 @@ window.untrustedHost = {
   send: (message) => iframe.contentWindow?.postMessage(message, '*'),
 };
 
-const appUrl = new URL('/', APP_ORIGIN);
+const appUrl = new URL('/', appOrigin);
 appUrl.search = window.location.search;
 iframe.src = appUrl.toString();
