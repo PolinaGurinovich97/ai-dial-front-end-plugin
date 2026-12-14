@@ -30,6 +30,10 @@ A step-by-step checklist for working with the plugin, from installation to a pul
 - [ ] Register the kit MCP server: `/dial-frontend:setup register the ui-kit MCP server`, then restart Claude Code or run `/mcp`
 - [ ] Run `/dial-frontend:init [--embedded]` and commit `.claude/rules/dial-frontend/`
 - [ ] If needed: upgrade the kit, set up Tailwind, the theme, and i18n with `/dial-frontend:setup`
+- [ ] Add the end-to-end tests and CI: `/dial-frontend:setup add the e2e tests, the fake DIAL Chat host, and CI` (an embedded app migrates to `@epam/ai-dial-visualizer-connector` first)
+- [ ] `npm run test:e2e` runs; each failing check on the app is fixed or tracked, not skipped
+- [ ] Embedded app: `npm run start:host` opens the app inside the fake DIAL Chat host
+- [ ] The CI job runs the end-to-end tests and is required before merging
 
 ## Building a screen
 
