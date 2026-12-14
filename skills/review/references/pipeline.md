@@ -20,7 +20,7 @@ Emit one JSON object:
   "findings": [
     {
       "severity": "critical | required | warning | nit | optional | fyi",
-      "category": "correctness | readability | architecture | security | performance | ui-kit | i18n | accessibility | responsive | embedded | tests | documentation | verification",
+      "category": "requirements | correctness | readability | architecture | security | performance | ui-kit | i18n | accessibility | responsive | embedded | tests | documentation | verification",
       "file": "path/from/repo/root",
       "line": 123,
       "side": "RIGHT | LEFT",
@@ -29,6 +29,17 @@ Emit one JSON object:
       "anchorable": true,
       "message": "Full review comment body.",
       "blocking": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "AC-1",
+      "text": "The criterion as written in its source.",
+      "source": "pr-description | issue | openspec | design-doc | derived",
+      "status": "met | partial | missing | needs-person",
+      "code": "path/from/repo/root:123",
+      "tests": ["src/feature/tests/Feature.spec.tsx > it name"],
+      "failsOnBase": "yes | no | not-run"
     }
   ],
   "verification": [
@@ -46,6 +57,8 @@ Emit one JSON object:
 - `file`, `line`, `side`, `startLine`, and `startSide` follow GitHub's pull request review comment fields. Use `side: "RIGHT"` for added lines and `"LEFT"` only for removed lines. Use `startLine`/`startSide` only for multi-line comments; otherwise `null`.
 - `anchorable: true` only when the line is in the PR diff. Otherwise set `false`, keep best-effort `file`/`line`, and include the finding in `topLevelComment`.
 - Every finding has a non-empty `message` with the full comment body.
+- `requirements` has one entry per criterion from [Requirements](../SKILL.md#2-requirements). `failsOnBase` is `not-run` when the run against the base was skipped; list that run in `verification` as `skipped` with its reason. The `topLevelComment` includes the requirements table.
+- The run against the base needs the base commit. With a shallow checkout, fetch it (`git fetch --depth=1 origin <base sha>`) or use `fetch-depth: 0`.
 
 ## Fail rules
 
@@ -54,6 +67,9 @@ Fail the pipeline for:
 - Any `critical` or `required` finding.
 - A failing typecheck, lint, or test command run by this job.
 - Implementation that materially diverges from its linked spec or task artifact.
+- A behavior change with no acceptance criteria in the PR description, linked issue, or spec.
+- A criterion that is `missing` or `partial`, or `met` with no test where a test can reach it.
+- A test that passes on the base and is the only proof of a criterion.
 - An untranslated user-visible string, a hand-rolled control the kit ships, a hard-coded color or font size, or a new legacy `Dial*` component on an added line, once verified.
 - For embedded apps: a raw `postMessage` listener, a `'*'` host origin in a production path, or a secret sent through the frame.
 - Security, authorization, secret exposure, data loss, or a broken public contract.
