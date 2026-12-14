@@ -62,7 +62,7 @@ A step-by-step checklist for working with the plugin, from installation to a pul
 
 ## Checking a finished app against the spec and the designs
 
-- [ ] Gather the inputs: the ticket or spec (a thin one is enough), the Figma links if there are any (the Figma MCP server is connected), the app URL, and a signed-in Playwright storage state if screens sit behind sign-in
+- [ ] Gather the inputs: the ticket or spec (a thin one is enough), the designs if there are any: Figma links (the Figma MCP server is connected), images, or an HTML prototype, the app URL, and a signed-in Playwright storage state if screens sit behind sign-in
 - [ ] Say which account and data may be changed; otherwise flows that change data are only checked up to the last step that changes nothing
 - [ ] Run `/dial-frontend:verify <spec or ticket> <figma links> <app URL>`; an embedded app runs in the fake host (`npm run start:host`)
 - [ ] Confirm the acceptance criteria and the screen list it proposes, and answer its questions about assumed criteria
