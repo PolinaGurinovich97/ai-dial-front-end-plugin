@@ -3,13 +3,21 @@
  * drivers for the fake DIAL Chat host and the untrusted page.
  */
 import type { AppsEditorHostMessage } from '@epam/ai-dial-visualizer-connector';
-import { expect, type FrameLocator, type Page } from '@playwright/test';
+import {
+  expect,
+  type Frame,
+  type FrameLocator,
+  type Page,
+} from '@playwright/test';
 
 import type { FakeHost, HostRole } from '../host/fake-host';
 import { test as base } from './fixtures';
 import { APP_NAME, UNTRUSTED_HOST_ORIGIN } from './host-servers';
 
 export * from './fixtures';
+
+/** The iframe the fake host renders the app in. */
+export const APP_FRAME = '#frame-root iframe';
 
 export interface OpenHostOptions {
   role: HostRole;
@@ -31,7 +39,15 @@ export class HostDriver {
 
   /** The app inside the host's iframe. */
   get app(): FrameLocator {
-    return this.page.frameLocator('#frame-root iframe');
+    return this.page.frameLocator(APP_FRAME);
+  }
+
+  /** The app's frame, for checks that run in its document. */
+  async appFrame(): Promise<Frame> {
+    const frame = await this.page.locator(APP_FRAME).elementHandle();
+    const content = await frame?.contentFrame();
+    if (!content) throw new Error('The host has no app frame.');
+    return content;
   }
 
   async open(options: OpenHostOptions): Promise<void> {
@@ -112,12 +128,19 @@ export class HostDriver {
   }
 }
 
-/** Chrome's error when the app posts to its configured host while embedded elsewhere. */
+/**
+ * The browser's error when the app posts to its configured host while
+ * embedded elsewhere, in Chromium and in WebKit wording.
+ */
 export const TARGET_ORIGIN_MISMATCH =
-  /does not match the recipient window's origin/;
+  /does not match the recipient window's origin|Unable to post message to .+ Recipient has origin/;
 
-/* Time for start-up announcements to land before counting, and for a reply to arrive. */
-const SETTLE_MS = 300;
+/*
+ * The app is quiet once no post is blocked for QUIET_MS; it must get quiet
+ * within SETTLE_TIMEOUT_MS. A reply has REPLY_WAIT_MS to arrive.
+ */
+const QUIET_MS = 1_000;
+const SETTLE_TIMEOUT_MS = 15_000;
 const REPLY_WAIT_MS = 1_000;
 
 /**
@@ -161,11 +184,33 @@ export class UntrustedHost {
     return this.page.evaluate(() => window.untrustedHost.received);
   }
 
+  /*
+   * Waits until the app stops posting on its own: start-up announcements, and
+   * state it reports once loaded (an editor's ReadyToSave, validity, dirty
+   * state). Fails if it never gets quiet, since then a reply could not be
+   * told apart.
+   */
+  private async waitUntilQuiet(): Promise<void> {
+    const deadline = Date.now() + SETTLE_TIMEOUT_MS;
+    let count = this.blockedPosts;
+    for (;;) {
+      await this.page.waitForTimeout(QUIET_MS);
+      if (this.blockedPosts === count) return;
+      if (Date.now() > deadline) {
+        throw new Error(
+          `The app kept posting to its host for ${SETTLE_TIMEOUT_MS} ms, so an answer to the untrusted message could not be told apart.`,
+        );
+      }
+      count = this.blockedPosts;
+    }
+  }
+
   /**
    * Posts `message` from the untrusted page and checks that the app ignored
    * it: nothing reached this page, and the app did not try to answer its
-   * configured host either. Absence cannot be awaited, so it waits a moment.
-   * Check the visible effect of the message too, such as the theme.
+   * configured host either. It first waits until the app stops posting on its
+   * own, and absence cannot be awaited, so it then waits a moment. Check the
+   * visible effect of the message too, such as the theme.
    */
   async expectIgnored(message: unknown): Promise<void> {
     await expect
@@ -173,7 +218,7 @@ export class UntrustedHost {
         message: 'the app announces itself to its configured host only',
       })
       .toBeGreaterThan(0);
-    await this.page.waitForTimeout(SETTLE_MS);
+    await this.waitUntilQuiet();
     const before = this.blockedPosts;
 
     await this.send(message);
@@ -190,9 +235,19 @@ export class UntrustedHost {
   }
 }
 
+/*
+ * The host's own console noise, not the app's: VisualizerConnector (DIAL
+ * Chat's code) puts `allow-presentation` in the sandbox of viewer and
+ * visualizer frames, and WebKit logs that it does not know the flag. Safari
+ * shows the same error in a real DIAL Chat; the flag is ignored, nothing
+ * breaks.
+ */
+const HOST_CONSOLE_NOISE = [/'allow-presentation' is an invalid sandbox flag/];
+
 interface HostFixtures {
   host: HostDriver;
   untrustedHost: UntrustedHost;
+  ignoreHostNoise: void;
 }
 
 export const test = base.extend<HostFixtures>({
@@ -203,4 +258,12 @@ export const test = base.extend<HostFixtures>({
   untrustedHost: async ({ page }, use) => {
     await use(new UntrustedHost(page));
   },
+
+  ignoreHostNoise: [
+    async ({ consoleErrors }, use) => {
+      HOST_CONSOLE_NOISE.forEach((pattern) => consoleErrors.ignore(pattern));
+      await use();
+    },
+    { auto: true },
+  ],
 });

@@ -44,9 +44,9 @@ The `?theme=dark` parameter previews a theme. Use one of these rather than writi
 
 ## Testing
 
-Unit and component tests use Vitest and Testing Library, as the tests rule describes. End-to-end tests run the production build in Chromium (`e2e/` from create-app's `templates/e2e/common/` and `standalone/`; `npm run test:e2e`). They need no BFF: the `session` option switches the mocked `/api/v1/auth/me` between signed in and signed out, and `providers` sets what `/api/v1/auth/providers` lists, as a map from id to label. Any console error fails a test; `consoleErrors.ignore(pattern)` allows one the test expects.
+Unit and component tests use Vitest and Testing Library, as the tests rule describes. End-to-end tests run the production build in Chromium (`e2e/` from create-app's `templates/e2e/common/` and `standalone/`; `npm run test:e2e`). They need no BFF: the `session` option switches the mocked `/api/v1/auth/me` between signed in and signed out, and `providers` sets what `/api/v1/auth/providers` lists, as a map from id to label. Any console error fails a test; `consoleErrors.ignore(pattern)` allows one the test expects (`BFF_FAILURE_ERRORS` lists those of a failing BFF). Every test runs in the `desktop`, `mobile` (360px, touch), and `webkit` projects. Call `expectAccessible(page)` (axe, WCAG 2.2 AA) and `expectFitsViewport(page, Direction.Rtl)` (overflow and touch targets) from `e2e/support/checks.ts` for each new screen and state, in both themes and both directions.
 
-Add an end-to-end test for each user flow that crosses a page load, a navigation, or the BFF: sign-in and sign-out, a route the user can open directly, a form that saves through `apiFetch`, and a 401 in the middle of a session. Answer other BFF endpoints with `page.route` in the test. Keep component behaviour in Vitest, where it runs faster.
+Add an end-to-end test for each user flow that crosses a page load, a navigation, or the BFF: sign-in and sign-out, a route the user can open directly, a form that saves through `apiFetch`, a 401 in the middle of a session, and a slow or failing BFF (route the endpoint to a delayed, 5xx, or aborted answer and check what the user sees). Answer other BFF endpoints with `page.route` in the test. Keep component behaviour in Vitest, where it runs faster.
 
 ## Tooling and migrations
 

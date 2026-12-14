@@ -36,8 +36,8 @@ jobs:
 
       - run: npm run build
 
-      - name: Install Chromium for Playwright
-        run: npx playwright install --with-deps chromium
+      - name: Install Chromium and WebKit for Playwright
+        run: npx playwright install --with-deps chromium webkit
 
       # CI=true (set by GitHub) gives one retry, an HTML report, and fresh servers.
       - name: End-to-end tests

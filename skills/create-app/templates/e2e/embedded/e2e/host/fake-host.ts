@@ -68,6 +68,28 @@ export interface FakeHost {
   sendGroupedData: (payload: unknown) => Promise<void>;
 }
 
+export interface ViewerContextOptions {
+  themeId: string;
+  locale: string;
+  dir: string;
+  conversationId?: string;
+}
+
+/** The data DIAL Chat sends a viewer after the handshake: no attachment, only the context. */
+export const viewerContext = ({
+  themeId,
+  locale,
+  dir,
+  conversationId,
+}: ViewerContextOptions) => ({
+  mimeType: 'application/json',
+  visualizerData: {
+    isPreview: false,
+    ...(conversationId ? { conversationId } : {}),
+    layout: { width: 0, height: 0, themeId, currentLocale: locale, dir },
+  },
+});
+
 /** What a test can read and do through `window.untrustedHost` on untrusted.html. */
 export interface UntrustedPage {
   /** Everything the app posted to this page. */

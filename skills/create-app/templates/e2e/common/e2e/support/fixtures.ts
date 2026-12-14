@@ -72,6 +72,18 @@ export const AUTH_ENDPOINT = {
 
 const UNAUTHORIZED_RESPONSE = /the server responded with a status of 401/;
 
+/** Console errors a BFF failure test expects; pass them to `consoleErrors.ignore`. */
+export const BFF_FAILURE_ERRORS = {
+  /** The browser's log line for a 5xx response. */
+  failedResponse: /the server responded with a status of 5\d\d/,
+  /** A request the test aborted, in Chromium and WebKit wording. */
+  networkFailure: /net::ERR_FAILED|Failed to fetch|Load failed/,
+  /** UserProvider, when the session check fails. */
+  sessionNotLoaded: /The session could not be loaded/,
+  /** RequireAuth, when the provider list fails. */
+  providersNotLoaded: /The sign-in options could not be loaded/,
+};
+
 /** Console errors and uncaught exceptions of the page and every frame in it. */
 export interface ConsoleErrors {
   /** Stops a known, expected error from failing the test. */

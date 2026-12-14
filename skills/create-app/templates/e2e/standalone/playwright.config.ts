@@ -1,5 +1,6 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig } from '@playwright/test';
 
+import { PROJECTS } from './e2e/support/projects';
 import { APP_ORIGIN, APP_PORT } from './e2e/support/servers';
 
 const isCI = Boolean(process.env.CI);
@@ -22,7 +23,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: PROJECTS,
   webServer: {
     command: `npx vite build --outDir dist-e2e/app --emptyOutDir && npx vite preview --outDir dist-e2e/app --port ${APP_PORT}`,
     url: APP_ORIGIN,

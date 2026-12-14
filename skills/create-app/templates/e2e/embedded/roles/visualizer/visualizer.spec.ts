@@ -4,6 +4,7 @@ import {
 } from '@epam/ai-dial-visualizer-connector';
 
 import { HostRole } from './host/fake-host';
+import { describeEmbeddedApp } from './support/embedded-tests';
 import {
   expect,
   features,
@@ -137,4 +138,13 @@ test.describe('Visualizer registered per application', () => {
       'dark',
     );
   });
+});
+
+describeEmbeddedApp({
+  role: HostRole.Visualizer,
+  /* A visualizer's URL carries no theme: DIAL Chat sends it in the layout. */
+  openInTheme: async (host, themeId) => {
+    await host.open({ role: HostRole.Visualizer });
+    await host.sendData(attachmentData(themeId));
+  },
 });

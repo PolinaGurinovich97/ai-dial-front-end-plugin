@@ -17,7 +17,7 @@ import {
   VisualizerConnectorRequests,
 } from '@epam/ai-dial-visualizer-connector';
 
-import { APP_ORIGIN } from '../support/servers';
+import { appOrigin } from './app-origin';
 import { mountControls } from './controls';
 import {
   type FakeHost,
@@ -26,14 +26,8 @@ import {
   HostRole,
   type ReceivedMessage,
   type RequestOutcome,
+  viewerContext,
 } from './fake-host';
-
-/* Set by start.mjs to the dev server; the end-to-end build embeds APP_ORIGIN. */
-declare const __DIAL_E2E_APP_ORIGIN__: string | undefined;
-const appOrigin =
-  typeof __DIAL_E2E_APP_ORIGIN__ === 'string'
-    ? __DIAL_E2E_APP_ORIGIN__
-    : APP_ORIGIN;
 
 const RESPONSE_SUFFIX = '/RESPONSE';
 /* DIAL Chat waits this long for a visualizer to answer a request. */
@@ -53,6 +47,7 @@ const name = read(HostPageParam.Name) ?? '';
 const themeId = read(HostPageParam.Theme) ?? 'light';
 const locale = read(HostPageParam.Locale) ?? 'en';
 const dir = read(HostPageParam.Dir) ?? 'ltr';
+const conversationId = read(HostPageParam.ConversationId);
 
 const frameRoot = document.getElementById('frame-root') as HTMLElement;
 const logList = document.getElementById('log') as HTMLOListElement;
@@ -223,15 +218,10 @@ const startVisualizer = (role: HostRole): FakeHost => {
     role === HostRole.Viewer &&
     read(HostPageParam.AutoSendData) !== 'false'
   ) {
-    const conversationId = read(HostPageParam.ConversationId);
-    void request(VisualizerConnectorRequests.SendVisualizeData, {
-      mimeType: 'application/json',
-      visualizerData: {
-        isPreview: false,
-        ...(conversationId ? { conversationId } : {}),
-        layout: { width: 0, height: 0, themeId, currentLocale: locale, dir },
-      },
-    }).catch(() => undefined);
+    void request(
+      VisualizerConnectorRequests.SendVisualizeData,
+      viewerContext({ themeId, locale, dir, conversationId }),
+    ).catch(() => undefined);
   }
 
   return {
@@ -252,7 +242,13 @@ if (role) {
   window.dialHost =
     role === HostRole.Editor ? startEditor(role) : startVisualizer(role);
   log(`host: ${role} "${name}", theme ${themeId}`);
-  mountControls(window.dialHost, { log, themeId, locale, dir });
+  mountControls(window.dialHost, {
+    log,
+    themeId,
+    locale,
+    dir,
+    conversationId,
+  });
 } else {
   const message = `Unknown role "${requestedRole}". Use ?role= with one of: ${Object.values(HostRole).join(', ')}.`;
   frameRoot.append(
