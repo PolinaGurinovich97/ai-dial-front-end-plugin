@@ -60,6 +60,17 @@ A step-by-step checklist for working with the plugin, from installation to a pul
 - [ ] `npm run test:e2e` passes, and new user flows (and, in an embedded app, new host interactions) have a test in `e2e/`
 - [ ] New screens and states are checked with `expectAccessible` and `expectFitsViewport` (both themes, LTR and RTL)
 
+## Checking a finished app against the spec and the designs
+
+- [ ] Gather the inputs: the ticket or spec (a thin one is enough), the designs if there are any: Figma links (the Figma MCP server is connected), images, or an HTML prototype, the app URL, and a signed-in Playwright storage state if screens sit behind sign-in
+- [ ] Say which account and data may be changed; otherwise flows that change data are only checked up to the last step that changes nothing
+- [ ] Run `/dial-frontend:verify <spec or ticket> <figma links> <app URL>`; an embedded app runs in the fake host (`npm run start:host`)
+- [ ] Confirm the acceptance criteria and the screen list it proposes, and answer its questions about assumed criteria
+- [ ] Every criterion is *Met* with a test or a walk-through as proof, or its status says why not
+- [ ] Every *Defect* is fixed or tracked; requirement questions go to the product owner and design questions to the designer, and the confirmed criteria are added to the story
+- [ ] Criteria proven only by a walk-through get an e2e test
+- [ ] An embedded app is also checked once inside a real DIAL Chat
+
 ## After a plugin update
 
 - [ ] Rerun `/dial-frontend:init`, review the rule differences, and commit them
