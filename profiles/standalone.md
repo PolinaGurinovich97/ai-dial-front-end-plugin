@@ -1,6 +1,6 @@
 # Standalone profile: an app served on its own origin
 
-Read only the sections relevant to the requested change. Inspect the checked-in configuration for exact versions, ports, and paths; this document describes ownership and defaults, not a snapshot of any one project. DIAL Models Garden is a reference implementation of this profile.
+Read only the sections relevant to the requested change. Inspect the checked-in configuration for exact versions, ports, and paths; this document describes ownership and defaults, not a snapshot of any one project.
 
 ## Dependencies and MCP
 
@@ -12,7 +12,7 @@ The kit has two subpath entries besides the root: `@epam/ai-dial-ui-kit/grid` (t
 
 ## Styling
 
-The application owns its Tailwind theme and document defaults. The DIAL setup, as in Models Garden:
+The application owns its Tailwind theme and document defaults. The DIAL setup:
 
 - `src/styles/index.css` declares `@layer ui;` (plus `shared` when the chat-shared stylesheet is used), imports `@epam/ai-dial-ui-kit/styles.css`, then Tailwind's theme as `reference inline`, the app's `tailwind-theme.css`, preflight, `base.css`, and utilities with explicit `@source` entries for app sources and the kit's `dist/components`.
 - `src/styles/tailwind-theme.css` is a copy of ai-dial-chat's `tools/tailwind/theme.css`. It maps DIAL theme variables to Tailwind keys and defines the custom variants: `mobile` / `desktop` (the default pair at 1280px) and `phone` / `tablet` / `tablet-up` (at 768px, for designs with a distinct phone or tablet layout). Record the source revision in a comment and keep it in sync; do not add app-only tokens to it.

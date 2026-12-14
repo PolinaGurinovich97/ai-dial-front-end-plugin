@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Create a DIAL front-end application
 
-The result matches the stack of ai-dial-chat. All templates live in [templates/](templates/); copy them, do not retype them.
+All templates live in [templates/](templates/); copy them, do not retype them.
 
 ## 1. Settle the inputs
 

@@ -1,6 +1,5 @@
 /*
- * The application's stylesheet, structured like ai-dial-chat's and Models
- * Garden's.
+ * The application's stylesheet.
  *
  * The kit keeps its own Tailwind in `@layer ui`. Everything Tailwind builds
  * here is unlayered, so an application utility passed to a kit component

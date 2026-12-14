@@ -1,6 +1,6 @@
 # dial-frontend: Claude Code plugin for AI DIAL front-end apps
 
-This plugin helps Claude Code build AI DIAL front-end applications on [`@epam/ai-dial-ui-kit`](https://www.npmjs.com/package/@epam/ai-dial-ui-kit). It covers new standalone apps and apps that DIAL Chat embeds in an iframe: Quick Apps (application editors), Custom Viewers, and visualizers. The stack and conventions match DIAL Models Garden and ai-dial-chat: React 19, Vite, strict TypeScript, Tailwind 4 with the DIAL theme, i18next, Vitest, ESLint, and Prettier.
+This plugin helps Claude Code build AI DIAL front-end applications on [`@epam/ai-dial-ui-kit`](https://www.npmjs.com/package/@epam/ai-dial-ui-kit). It covers new standalone apps and apps that DIAL Chat embeds in an iframe: Quick Apps (application editors), Custom Viewers, and visualizers. The stack: React 19, Vite, strict TypeScript, Tailwind 4 with the DIAL theme, i18next, Vitest, ESLint, and Prettier.
 
 ## Install
 
