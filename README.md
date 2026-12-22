@@ -67,14 +67,18 @@ Where the two plugins disagree, dial-frontend's engineering rules apply:
 | `/dial-frontend:review [PR \| base ref] [--pipeline]` | Read-only review that first traces every acceptance criterion to its code and test, and runs the new tests against the code before the change to show they would catch a regression. Then it reviews correctness, readability, architecture, security, and performance, plus DIAL gates: UI kit, i18n, accessibility, responsive parity, iframe integration, and docs. `--pipeline` produces JSON for CI. |
 | `/dial-frontend:setup <what to set up>` | Run upgrades and setup in an existing app: kit upgrades, MCP registration, Tailwind and theme, i18n, and migration to the host connector. It also brings create-app's Playwright end-to-end tests, the fake DIAL Chat host with `npm run start:host`, and the CI workflow to an existing app: it adapts them to the app's paths, variables, and scripts, adds to an existing Playwright config or CI job instead of replacing it, and reports failing checks as findings about the app. |
 | `/dial-frontend:figma <figma.com URL>` | Read a Figma design through the Figma MCP server, reconcile mobile and desktop frames, map them to kit components and DIAL tokens, and build with build-ui. |
-| `/dial-frontend:ui-kit-review [--base \| --pr \| --all]` | Find hand-rolled markup the kit already ships, legacy `Dial*` components, accessibility wiring mistakes, icon stroke, skeleton timing, and typography outside the `dial-*-text` scale. A bundled scanner lists candidates; each one is verified through MCP. |
+| `/dial-frontend:ui-kit-review [--base \| --pr \| --diff-file \| --all]` | Find hand-rolled markup the kit already ships, legacy `Dial*` components, accessibility wiring mistakes, icon stroke, skeleton timing, and typography outside the `dial-*-text` scale. A bundled scanner lists candidates; each one is verified through MCP. |
 | `/dial-frontend:i18n-strings [roots] [--base] [--locale <path>]` | Find untranslated text: JSX literals, literal `aria-label`/`title`/`placeholder`, raw `t('…')` keys, literal error and label texts, and duplicate values in `en.json`. Bundled scanner. |
 | `/dial-frontend:responsive-design [url]` | Mobile-first workflow for the `mobile:`/`desktop:` variants, plus a Playwright audit of the running app: horizontal overflow, touch targets under 44px, RTL, and console errors, with screenshots. |
+| `/dial-frontend:verify [what changed \| --final]` | Pick the smallest checks that prove a change (focused tests, typecheck, lint, the scanners, e2e), run the final gate (`verify`, `build`, `test:e2e`) once, and report what each result proves and what it does not: mocks, the fake host, the dev server's mock configuration. It never installs or auto-fixes anything. |
+| `/dial-frontend:linus-code-review [PR or MR URL \| base ref] [1-3]` | Blunt, evidence-based review for "strict", "harsh", or "Linus-style" requests. It first asks how strict to be (essentials, strict, maximum scrutiny). Then it reviews data ownership, diff discipline, failure paths, sibling code, and the consumers a change could break, adds the review skill's DIAL gates, and tries to refute every finding before reporting it. Findings are in English, ranked BLOCKER, MAJOR, or MINOR. It publishes one GitHub review or one set of GitLab draft notes, only when asked. A project can describe its architecture and compatibility surfaces in `.claude/review-guide.md`; the skill ships a template. |
+| `/dial-frontend:refactoring-audit [scope]` | Read-only audit of a React/TypeScript repository: component size and responsibility, missing hooks, misused effects, duplication, boundary leaks, dead modules, import cycles, hard-coded text, untested code, and folder structure. A bundled scanner lists candidates ranked by git churn. Each confirmed finding gets its cost, the smallest refactoring, and its safety net. The report and the steps go into the delivery plan. |
+| `/dial-frontend:delivery-plan` | A local, git-excluded plan folder for this repository and its siblings: a step table, one runnable prompt per open step, upstream status, drafts of requests to other teams, parallel tracks, and the run order. Every refresh checks each claim against git, GitHub, GitLab, and npm. For page designs, it renders an app's pages in light, dark, and phone widths against a stubbed API. DIAL Chat's page set ships with the plugin; other apps keep theirs in the plan folder. It never pushes or posts without a request. |
 | `/dial-frontend:init [--embedded]` | Copy the DIAL rules into the project's `.claude/rules/dial-frontend/`. |
 
-Claude also invokes build-ui, review, setup, figma, ui-kit-review, i18n-strings, and responsive-design on its own when a request fits them. create-app and init run only when you type them. The review skill runs the ui-kit-review and i18n-strings passes as part of its DIAL gates, and build-ui runs the scanners and the responsive audit before it reports.
+Claude also invokes build-ui, review, setup, figma, ui-kit-review, i18n-strings, responsive-design, verify, refactoring-audit, delivery-plan, and linus-code-review on its own when a request fits them. create-app and init run only when you type them. The review skill runs the ui-kit-review and i18n-strings passes as part of its DIAL gates, and build-ui runs the scanners and the responsive audit before it reports.
 
-figma, ui-kit-review, i18n-strings, and responsive-design are adapted from ai-dial-chat's `.claude/skills`, without the parts that depend on ai-dial-chat itself: Nx libs, chat-specific paths, and exceptions.
+figma, ui-kit-review, i18n-strings, and responsive-design are adapted from ai-dial-chat's `.claude/skills`, without the parts that depend on ai-dial-chat itself: Nx libs, chat-specific paths, and exceptions. verify, linus-code-review, refactoring-audit, and delivery-plan are adapted from the skills of the DIAL CLI welcome page, without its repository guide, its installer, and the page sets of private applications.
 
 ## Rules
 
@@ -126,10 +130,13 @@ Layout:
 .claude-plugin/plugin.json        manifest (only manifests live here)
 .claude-plugin/marketplace.json   single-plugin marketplace, source "./"
 skills/<name>/SKILL.md            create-app, build-ui, review, setup, init, conventions,
-                                  figma, ui-kit-review, i18n-strings, responsive-design
+                                  figma, ui-kit-review, i18n-strings, responsive-design,
+                                  verify, linus-code-review, refactoring-audit, delivery-plan
 skills/create-app/templates/      base app plus embedded overlay, role bridges, the theme fallback, DIAL Chat BFF sign-in, the Playwright e2e tests with a fake DIAL Chat host, and CI workflows
 skills/*/scan*.mjs, audit.mjs     bundled scanners and the responsive audit (Node, no dependencies;
                                   the audit uses the project's Playwright)
+skills/*/scripts/                 refactoring-audit's scanner and delivery-plan's page renderer,
+                                  with tests: node --test skills/*/scripts/tests/*.spec.mjs
 rules/                            canonical rules, read by skills and copied by init
 profiles/                         standalone and embedded guidance
 patterns/                         page patterns, used when dial-design is not installed

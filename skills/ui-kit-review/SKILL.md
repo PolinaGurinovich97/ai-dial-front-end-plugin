@@ -1,7 +1,7 @@
 ---
 name: ui-kit-review
 description: Review a diff, pull request, or whole application for @epam/ai-dial-ui-kit adoption — hand-rolled markup the kit already provides (ErrorText, CaptionText, StateScreen, Notification, Dropdown, Spinner, Skeleton, …), legacy Dial* components, ErrorText/CaptionText accessibility wiring, icon stroke, loading skeleton timing, and typography outside the kit dial-*-text scale (raw Tailwind sizes, font CSS, unknown classes). Use when reviewing changes for UI-kit usage, or as the UI-kit pass of the review skill. Read-only.
-argument-hint: '[--base <ref> | --pr <n> | --all]'
+argument-hint: '[--base <ref> | --pr <n> | --diff-file <path> | --all]'
 ---
 
 # UI kit review
@@ -19,19 +19,22 @@ The dial-design plugin's validator (`dial-design-vibecode` → `validate.mjs`) i
 | Local        | uncommitted changes plus untracked files (the default)                                            |
 | Branch       | the branch against its base: `--base <ref>` (committed changes only)                              |
 | Pull request | only when the user gives a PR number or URL: `--pr <n>` (uses the `gh` CLI)                       |
+| Saved patch  | a GitLab merge request or any other unified diff: `--diff-file <path>` (`-` reads stdin)          |
 | Whole app    | an audit of all code, not a change: `--all` (every tracked line at `HEAD`; commit or stash first) |
 
-Review comments on GitHub are written in English and posted only when the user explicitly asks; otherwise the report goes to the chat.
+For a GitLab merge request, save its diff first: `glab mr diff <iid> > <scratch>/mr.patch`, or `git diff --unified=0 <base_sha>...<head_sha>` with the merge request's `diff_refs` in a checkout that has both commits. Pass it with `--diff-file`. Record the reviewed head SHA and base, and account for files the patch leaves out (GitLab collapses diffs that are too large).
+
+Review comments on GitHub or GitLab are written in English and posted only when the user explicitly asks; otherwise the report goes to the chat.
 
 ## Workflow
 
 1. **Collect candidates.** From the repository root, run the scanner that sits next to this file:
 
    ```sh
-   node "${CLAUDE_SKILL_DIR}/scan-diff.mjs" [--base <ref> | --pr <n> | --all] [--exempt-typography <regex>]
+   node "${CLAUDE_SKILL_DIR}/scan-diff.mjs" [--base <ref> | --pr <n> | --diff-file <path> | --all] [--exempt-typography <regex>]
    ```
 
-   It reads added lines in `.ts`, `.tsx`, `.css`, and `.scss` files under any `src/` directory. It groups hits by signal (tables below) and flags any `dial-*-text` class that the installed kit CSS does not define. It never decides anything. Pass `--exempt-typography` for paths the project has documented as typography exceptions.
+   It reads added lines in `.ts`, `.tsx`, `.css`, and `.scss` files under any `src/` directory. It groups hits by signal (tables below) and flags any `dial-*-text` class that the installed kit CSS does not define. It never decides anything. When it prints "No added … lines to scan", the run covered no source: say so rather than report a clean result. Pass `--exempt-typography` for paths the project has documented as typography exceptions.
 
 2. **Pin the kit version.** Read `@epam/ai-dial-ui-kit` in `package.json` and skim the matching section of `node_modules/@epam/ai-dial-ui-kit/dist/CHANGELOG.md` for behaviour the diff relies on (a dev version `x.y.z-dev.N` maps to release `x.y.z`). The `ai-dial-ui-kit` MCP server reads its component manifest once, at start: after a kit upgrade in the same session, reconnect it (`/mcp`) before trusting a "not found".
 

@@ -55,10 +55,17 @@ A step-by-step checklist for working with the plugin, from installation to a pul
 - [ ] `/dial-frontend:i18n-strings`: no untranslated text
 - [ ] `/dial-frontend:responsive-design <url>`: no horizontal overflow, touch targets of 44px or more, RTL is correct, no console errors
 - [ ] The PR description has an "Acceptance criteria" table: criterion, status, code, proof
-- [ ] `/dial-frontend:review`: every criterion is met and proven by a test that fails on the base, and all **Critical** and **Required** findings are fixed
+- [ ] `/dial-frontend:review`: every criterion is met and proven by a test that fails on the base, and all **Critical** and **Required** findings are fixed. For a strict review, use `/dial-frontend:linus-code-review` and fix every BLOCKER and MAJOR
+- [ ] `/dial-frontend:verify --final`: the final gate ran, and the report says what it did not prove
 - [ ] `npm run verify && npm run build` pass
 - [ ] `npm run test:e2e` passes, and new user flows (and, in an embedded app, new host interactions) have a test in `e2e/`
 - [ ] New screens and states are checked with `expectAccessible` and `expectFitsViewport` (both themes, LTR and RTL)
+
+## Planning and refactoring
+
+- [ ] `/dial-frontend:refactoring-audit [scope]`: the report and the proposed steps are in the local plan folder, and the decisions are taken
+- [ ] `/dial-frontend:delivery-plan`: the plan folder is listed in `.git/info/exclude`, and it is never linked from tracked files, commits, or pull requests
+- [ ] Before running a step, refresh the plan ("see what is done and refresh the plan") and take the run order from its README
 
 ## After a plugin update
 

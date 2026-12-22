@@ -65,7 +65,9 @@ Use the project's hook: `useIsMobile` from `@epam/ai-dial-chat-shared` in apps t
 - [ ] Inputs use the right `type` / `inputmode` so mobile keyboards match.
 - [ ] Sticky and fixed elements account for mobile browser chrome (`dvh` / `svh` over `vh` where relevant).
 - [ ] Layout uses logical properties and works in RTL.
-- [ ] New strings fit at 360px without truncating essential actions.
+- [ ] New strings fit at 360px without truncating essential actions, including a long translation (about 1.5× the English length).
+- [ ] One element owns each scroll: no nested scroll areas that trap touch or wheel scrolling, and open menus and dialogs scroll inside themselves.
+- [ ] When the layout switches at a breakpoint, check just below and just above it, not only a phone and a wide desktop.
 
 ## Figma alignment
 

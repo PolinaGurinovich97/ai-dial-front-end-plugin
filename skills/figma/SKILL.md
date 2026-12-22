@@ -12,7 +12,7 @@ Adapted from ai-dial-chat's `figma` skill.
 
 ## 1. Fetch the design
 
-This needs the Figma MCP server. If it is not available, say so and ask for screenshots or a description instead of guessing.
+This needs the Figma MCP server. Check which Figma tools the session actually has before calling one; the names below are the official server's. If it is not available, say so and work from what the user can supply (exported frames, screenshots, a description) instead of guessing, and never claim fidelity to a frame you have not seen.
 
 - Parse the URL: `figma.com/design/:fileKey/…?node-id=:nodeId`, replacing `-` with `:` in the node id. `figma.com/board/:fileKey/…` is a FigJam file; use the FigJam tool instead.
 - Call `get_design_context` with the file key and node id. If it returns **Code Connect** snippets, prefer them: they map design components to code components directly.

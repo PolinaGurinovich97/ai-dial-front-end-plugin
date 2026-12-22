@@ -11,9 +11,11 @@
  *   node <skill-dir>/scan-diff.mjs --base origin/main
  *   node <skill-dir>/scan-diff.mjs --pr 1234    # needs `gh`
  *   node <skill-dir>/scan-diff.mjs --all        # every tracked file at HEAD
+ *   node <skill-dir>/scan-diff.mjs --diff-file review.patch   # a saved MR/PR patch; `-` reads stdin
  *   node <skill-dir>/scan-diff.mjs --exempt-typography '^src/pages/NotFound/'
  *
- * Reviewed files: .ts/.tsx/.css/.scss under any `src/` directory.
+ * Reviewed files: .ts/.tsx/.css/.scss under any `src/` directory. Tests, mocks
+ * and stories produce only test-specific candidates, never typography ones.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -200,20 +202,77 @@ const readKitTypography = () => {
   );
 };
 
+const HELP = `Usage: node <skill-dir>/scan-diff.mjs [--base <ref> | --pr <n> | --diff-file <path> | --all] [--exempt-typography <regex>]...
+
+Diff sources (at most one):
+  default               Uncommitted changes against HEAD, untracked files included.
+  --base <ref>          Committed branch changes: git diff <ref>...HEAD; ignores local edits.
+  --pr <n>              A GitHub pull request's diff (needs \`gh\`).
+  --diff-file <path>    A saved unified patch, for example a GitLab merge request; - reads stdin.
+  --all                 Every tracked line at HEAD (a whole-app audit).
+
+  --exempt-typography <regex>   Paths with a documented typography exception (repeatable).
+  --help                        Show this help without reading a repository or the kit.
+
+Only src/**/*.{ts,tsx,css,scss} added lines are scanned. Hits are review
+candidates, not verified findings. Missing kit CSS skips only the
+typography-name check; the other signals still run.
+`;
+
+const SOURCE_OPTIONS = { '--base': 'base', '--pr': 'pr', '--diff-file': 'diffFile' };
+
 const parseArgs = (argv) => {
-  const args = { base: null, pr: null, all: false };
+  const args = { base: null, pr: null, diffFile: null, all: false, help: false };
   for (let i = 0; i < argv.length; i += 1) {
-    if (argv[i] === '--base') args.base = argv[(i += 1)];
-    else if (argv[i] === '--pr') args.pr = argv[(i += 1)];
-    else if (argv[i] === '--all') args.all = true;
-    else if (argv[i] === '--exempt-typography')
-      TYPOGRAPHY_EXEMPT_PATHS.push(new RegExp(argv[(i += 1)]));
+    const option = argv[i];
+    if (option === '--help') {
+      args.help = true;
+      continue;
+    }
+    if (option === '--all') {
+      args.all = true;
+      continue;
+    }
+    const value = argv[i + 1];
+    const takesStdin = option === '--diff-file' && value === '-';
+    if (!(option in SOURCE_OPTIONS) && option !== '--exempt-typography') {
+      throw new Error(`Unknown option: ${option}. Use --help.`);
+    }
+    if (!value || (value.startsWith('-') && !takesStdin)) {
+      throw new Error(`${option} requires a value. Use --help.`);
+    }
+    i += 1;
+    if (option === '--exempt-typography') {
+      TYPOGRAPHY_EXEMPT_PATHS.push(new RegExp(value));
+      continue;
+    }
+    const key = SOURCE_OPTIONS[option];
+    if (args[key] != null) throw new Error(`${option} may be given only once.`);
+    args[key] = value;
+  }
+  const sources = [args.base, args.pr, args.diffFile, args.all || null];
+  if (sources.filter((source) => source != null).length > 1) {
+    throw new Error('--base, --pr, --diff-file and --all cannot be combined.');
   }
   return args;
 };
 
-const readDiff = ({ base, pr, all }) => {
-  const options = { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 };
+const readDiff = ({ base, pr, diffFile, all }) => {
+  if (diffFile != null) {
+    return readFileSync(diffFile === '-' ? 0 : diffFile, 'utf8');
+  }
+  const options = {
+    encoding: 'utf8',
+    maxBuffer: 256 * 1024 * 1024,
+    stdio: ['pipe', 'pipe', 'pipe'],
+  };
+  /* External diff drivers and textconv filters would change the patch format. */
+  const gitDiff = (...range) =>
+    execFileSync(
+      'git',
+      ['diff', '--no-ext-diff', '--no-textconv', '--no-color', '--unified=0', ...range, '--'],
+      options,
+    );
   if (all) {
     /* HEAD against the empty tree reports every tracked line as added. */
     const emptyTree = execFileSync(
@@ -221,21 +280,13 @@ const readDiff = ({ base, pr, all }) => {
       ['hash-object', '-t', 'tree', '--stdin'],
       { ...options, input: '' },
     ).trim();
-    return execFileSync(
-      'git',
-      ['diff', '--unified=0', emptyTree, 'HEAD'],
-      options,
-    );
+    return gitDiff(emptyTree, 'HEAD');
   }
   if (pr) {
     return execFileSync('gh', ['pr', 'diff', pr], options);
   }
   if (base) {
-    return execFileSync(
-      'git',
-      ['diff', '--unified=0', `${base}...HEAD`],
-      options,
-    );
+    return gitDiff(`${base}...HEAD`);
   }
   /* `git diff HEAD` does not list new files that were never added, which is
      where a new component usually is: report their whole content as added. */
@@ -256,7 +307,7 @@ const readDiff = ({ base, pr, all }) => {
       ].join('\n');
     })
     .join('\n');
-  return `${execFileSync('git', ['diff', '--unified=0', 'HEAD'], options)}\n${untrackedDiff}`;
+  return `${gitDiff('HEAD')}\n${untrackedDiff}`;
 };
 
 function isReviewedFile(path) {
@@ -267,7 +318,9 @@ function isReviewedFile(path) {
 }
 
 const isSpecFile = (path) =>
-  /\/tests\/|\.spec\.|\.stories\.|\/mocks\//.test(path);
+  /\/(tests|__tests__|mocks|__mocks__|stories)\/|\.(spec|test|stories)\./.test(
+    path,
+  );
 
 const isCommentLine = (text) => /^\s*(\/\/|\/\*|\*|\{\/\*)/.test(text);
 
@@ -427,16 +480,29 @@ const scan = (diff, typography) => {
       }
     }
   }
-  return hits;
+  return { hits, reviewedLines: lines.length };
 };
 
 const main = () => {
   const args = parseArgs(process.argv.slice(2));
+  if (args.help) {
+    console.log(HELP);
+    return;
+  }
+  const diff = readDiff(args);
   const typography = readKitTypography();
-  const hits = scan(readDiff(args), typography);
+  const { hits, reviewedLines } = scan(diff, typography);
 
   if (typography == null) {
-    console.log(`! ${KIT_CSS} not found — typography check skipped\n`);
+    console.log(
+      `! ${KIT_CSS} not found — the typography-name check (unknown-typography) is skipped; the other signals still run.\n`,
+    );
+  }
+  if (reviewedLines === 0) {
+    console.log(
+      '! No added src/**/*.{ts,tsx,css,scss} lines to scan — this run covers no source.',
+    );
+    return;
   }
   if (hits.size === 0) {
     console.log('No UI-kit signals in the added lines.');
@@ -449,4 +515,9 @@ const main = () => {
   }
 };
 
-main();
+try {
+  main();
+} catch (error) {
+  console.error(`UI-kit scan failed: ${error.message}`);
+  process.exitCode = 1;
+}
